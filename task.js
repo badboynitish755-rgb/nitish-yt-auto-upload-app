@@ -7,55 +7,37 @@ const ROOT = __dirname;
 const VIDEOS = path.join(ROOT, "videos");
 const WORK = path.join(ROOT, "work");
 
+const FONT = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf";
+
 const STORIES = [
   {
-    title: "Mummy Ka Smart Phone 😂 | Hindi Cartoon Comedy",
+    title: "मम्मी और मोबाइल 😂 | Hindi Cartoon Comedy",
     scenes: [
-      ["Mummy: Phone band karo!", "Beta: Bas ek minute Mummy!"],
-      ["Mummy: Ek minute kab se ek ghanta ho gaya?", "Beta: Phone ki ghadi fast hai!"],
-      ["Mummy: Achha? Toh homework bhi fast kar lo!", "Beta: Mummy, ab phone slow ho gaya!"],
-      ["Mummy: Bahane banana band karo!", "Beta: Ji Mummy, phone bhi band!"],
-      ["Mummy: Aur homework?", "Beta: Woh bhi kal se pakka! 😂"]
+      ["मम्मी: फोन बंद करो!", "बेटा: बस एक मिनट मम्मी!"],
+      ["मम्मी: एक मिनट कब से एक घंटा हो गया?", "बेटा: फोन की घड़ी तेज चलती है!"],
+      ["मम्मी: अच्छा, होमवर्क भी तेज कर लो!", "बेटा: मम्मी, अब फोन धीमा हो गया!"],
+      ["मम्मी: बहाने बनाना बंद करो!", "बेटा: जी मम्मी, फोन भी बंद!"],
+      ["मम्मी: और होमवर्क?", "बेटा: वो भी कल से पक्का!"]
     ]
   },
   {
-    title: "Chintu Ki Nayi Trick 😂 | Hindi Cartoon Comedy",
+    title: "चिंटू की नई ट्रिक 😂 | Hindi Cartoon Comedy",
     scenes: [
-      ["Papa: Chintu, homework hua?", "Chintu: Haan Papa, almost!"],
-      ["Papa: Almost matlab?", "Chintu: Bas copy kholni baaki hai!"],
-      ["Papa: Aur pencil?", "Chintu: Woh bhi homework karne gayi hai!"],
-      ["Papa: Bahut smart ho!", "Chintu: Thank you Papa!"],
-      ["Papa: Abhi baitho aur kaam karo!", "Chintu: Meri trick fail ho gayi! 😂"]
+      ["पापा: चिंटू, होमवर्क हुआ?", "चिंटू: हाँ पापा, लगभग!"],
+      ["पापा: लगभग मतलब?", "चिंटू: बस कॉपी खोलनी बाकी है!"],
+      ["पापा: पेंसिल कहाँ है?", "चिंटू: वो भी होमवर्क करने गई है!"],
+      ["पापा: बहुत स्मार्ट हो!", "चिंटू: थैंक यू पापा!"],
+      ["पापा: अब बैठकर काम करो!", "चिंटू: मेरी ट्रिक फेल हो गई!"]
     ]
   },
   {
-    title: "Goluu Aur Samosa 😂 | Hindi Cartoon Comedy",
+    title: "गोलू और समोसा 😂 | Hindi Cartoon Comedy",
     scenes: [
-      ["Mummy: Goluu, samosa kisne khaya?", "Goluu: Mujhe nahi pata!"],
-      ["Mummy: Tumhare muh par chutney hai!", "Goluu: Yeh toh face cream hai!"],
-      ["Mummy: Aur plate khaali kyun hai?", "Goluu: Samosa chhutti par gaya!"],
-      ["Mummy: Sach batao!", "Goluu: Achha, ek aur chahiye tha!"],
-      ["Mummy: Pehle homework!", "Goluu: Samosa ka sapna toot gaya! 😂"]
-    ]
-  },
-  {
-    title: "Chintu Ka Alarm 😂 | Hindi Cartoon Comedy",
-    scenes: [
-      ["Mummy: Chintu, school ka time ho gaya!", "Chintu: Alarm nahi baja!"],
-      ["Mummy: Alarm toh baj raha hai!", "Chintu: Woh mera nahi hai!"],
-      ["Mummy: Phone tumhara hi hai!", "Chintu: Phone ko bhi neend aa rahi hai!"],
-      ["Mummy: Jaldi taiyar ho!", "Chintu: Bas paanch minute!"],
-      ["Mummy: Roz ka yahi drama!", "Chintu: Main toh artist hoon! 😂"]
-    ]
-  },
-  {
-    title: "Papa Aur Remote 😂 | Hindi Cartoon Comedy",
-    scenes: [
-      ["Papa: Remote kahan hai?", "Chintu: Mujhe nahi pata!"],
-      ["Papa: TV tumne chalaya tha!", "Chintu: Haan, par remote gayab hai!"],
-      ["Papa: Sofa ke paas dekho!", "Chintu: Wahan bhi nahi hai!"],
-      ["Papa: Tumhare haath mein kya hai?", "Chintu: Arre! Remote!"],
-      ["Papa: Wah bhai wah!", "Chintu: Remote mere saath hi tha! 😂"]
+      ["मम्मी: गोलू, समोसा किसने खाया?", "गोलू: मुझे नहीं पता!"],
+      ["मम्मी: तुम्हारे मुँह पर चटनी है!", "गोलू: ये तो फेस क्रीम है!"],
+      ["मम्मी: प्लेट खाली क्यों है?", "गोलू: समोसा छुट्टी पर गया!"],
+      ["मम्मी: सच बताओ!", "गोलू: अच्छा, एक और चाहिए था!"],
+      ["मम्मी: पहले होमवर्क!", "गोलू: समोसे का सपना टूट गया!"]
     ]
   }
 ];
@@ -74,10 +56,29 @@ function run(command, args) {
   }
 }
 
-function writeText(name, content) {
+function capture(command, args) {
+  const result = spawnSync(command, args, {
+    cwd: ROOT,
+    encoding: "utf8"
+  });
+
+  if (result.error) throw result.error;
+
+  if (result.status !== 0) {
+    throw new Error(result.stderr || command + " failed");
+  }
+
+  return result.stdout.trim();
+}
+
+function saveText(name, content) {
   const file = path.join(WORK, name);
   fs.writeFileSync(file, content, "utf8");
-  return file.replace(/\\/g, "/").replace(/:/g, "\\:");
+
+  return file
+    .replace(/\\/g, "/")
+    .replace(/:/g, "\\:")
+    .replace(/'/g, "\\'");
 }
 
 function makeStory() {
@@ -85,86 +86,101 @@ function makeStory() {
   return STORIES[day % STORIES.length];
 }
 
-function makeVideo(story) {
-  fs.mkdirSync(VIDEOS, { recursive: true });
-  fs.mkdirSync(WORK, { recursive: true });
+function makeCharacterFilters(sceneIndex) {
+  const childX = 440;
+  const motherX = 120;
 
-  const narration = story.scenes
-    .map(scene => scene.join(" "))
-    .join(" ");
+  const childColor = "0x55aaff";
+  const motherColor = "0xff8caa";
 
-  const narrationFile = path.join(WORK, "narration.txt");
-  const audioFile = path.join(WORK, "narration.wav");
-  const output = path.join(VIDEOS, "comedy_short.mp4");
+  const bounce = "8*sin(t*4)";
 
-  fs.writeFileSync(narrationFile, narration, "utf8");
+  return [
+    // Mummy character
+    drawbox=x=${motherX}:y='430+${bounce}':w=170:h=170:color=0xffd0a0:t=fill,
+    drawbox=x=${motherX - 10}:y=400:w=190:h=65:color=${motherColor}:t=fill,
+    drawbox=x=${motherX + 35}:y=485:w=18:h=18:color=black:t=fill,
+    drawbox=x=${motherX + 105}:y=485:w=18:h=18:color=black:t=fill,
+    drawbox=x=${motherX + 65}:y=545:w=45:h=8:color=black:t=fill,
+    drawbox=x=${motherX + 45}:y=600:w=80:h=210:color=${motherColor}:t=fill,
+    drawbox=x=${motherX + 5}:y=630:w=40:h=140:color=${motherColor}:t=fill,
+    drawbox=x=${motherX + 125}:y=630:w=40:h=140:color=${motherColor}:t=fill,
 
-  console.log("Creating Hindi voiceover...");
+    // Child character
+    drawbox=x='${childX}+10*sin(t*3)':y='430+${bounce}':w=170:h=170:color=0xffd0a0:t=fill,
+    drawbox=x=${childX - 10}:y=400:w=190:h=55:color=${childColor}:t=fill,
+    drawbox=x=${childX + 35}:y=485:w=18:h=18:color=black:t=fill,
+    drawbox=x=${childX + 105}:y=485:w=18:h=18:color=black:t=fill,
+    drawbox=x=${childX + 65}:y=545:w=45:h=8:color=black:t=fill,
+    drawbox=x=${childX + 45}:y=600:w=80:h=210:color=${childColor}:t=fill,
+    drawbox=x=${childX + 5}:y=630:w=40:h=140:color=${childColor}:t=fill,
+    drawbox=x=${childX + 125}:y=630:w=40:h=140:color=${childColor}:t=fill,
+
+    drawtext=fontfile='${FONT}':text='मम्मी':fontsize=28:fontcolor=white:x=165:y=835,
+    drawtext=fontfile='${FONT}':text='चिंटू':fontsize=28:fontcolor=white:x=485:y=835
+  ];
+}
+
+function makeScene(scene, index) {
+  const audioFile = path.join(WORK, audio_${index}.wav);
+  const textFile1 = saveText(line_${index}_1.txt, scene[0]);
+  const textFile2 = saveText(line_${index}_2.txt, scene[1]);
+
+  const narrationFile = path.join(WORK, voice_${index}.txt);
+  fs.writeFileSync(
+    narrationFile,
+    scene[0] + " " + scene[1],
+    "utf8"
+  );
+
+  console.log(Creating Hindi voiceover for scene ${index + 1});
 
   run("espeak-ng", [
     "-v", "hi",
-    "-s", "145",
+    "-s", "140",
     "-a", "170",
     "-f", narrationFile,
     "-w", audioFile
   ]);
 
+  const audioDuration = Number(
+    capture("ffprobe", [
+      "-v", "error",
+      "-show_entries", "format=duration",
+      "-of", "default=noprint_wrappers=1:nokey=1",
+      audioFile
+    ])
+  );
+
+  if (!Number.isFinite(audioDuration) || audioDuration <= 0) {
+    throw new Error("Hindi voiceover duration could not be read");
+  }
+
+  const duration = audioDuration + 0.6;
+  const output = path.join(WORK, scene_${index}.mp4);
+
   const filters = [
-    "drawbox=x=0:y=0:w=iw:h=ih:color=0x26345c:t=fill",
-    "drawbox=x=0:y=950:w=iw:h=330:color=0x17213f:t=fill"
-  ];
+    "drawbox=x=0:y=0:w=iw:h=ih:color=0x28365c:t=fill",
+    "drawbox=x=0:y=900:w=iw:h=380:color=0x17213f:t=fill",
+    ...makeCharacterFilters(index),
 
-  story.scenes.forEach((scene, index) => {
-    const start = index * 5;
-    const end = start + 5;
+    drawtext=fontfile='${FONT}':text='NITISH CARTOON':fontsize=32:fontcolor=yellow:x=(w-text_w)/2:y=90,
 
-    const first = writeText(
-      "scene_" + index + "_a.txt",
-      scene[0]
-    );
+    drawtext=fontfile='${FONT}':textfile='${textFile1}':fontsize=35:fontcolor=white:x=(w-text_w)/2:y=1000:box=1:boxcolor=black@0.75:boxborderw=16,
 
-    const second = writeText(
-      "scene_" + index + "_b.txt",
-      scene[1]
-    );
+    drawtext=fontfile='${FONT}':textfile='${textFile2}':fontsize=32:fontcolor=yellow:x=(w-text_w)/2:y=1090:box=1:boxcolor=black@0.75:boxborderw=16,
 
-    const enable = "between(t," + start + "," + end + ")";
-
-    filters.push(
-      "drawbox=x='mod(t*100,900)-150':y=650:w=130:h=210:color=0xffbd69:t=fill:enable='" + enable + "'"
-    );
-
-    filters.push(
-      "drawbox=x='mod(t*100,900)-150':y=560:w=130:h=110:color=0xffdfad:t=fill:enable='" + enable + "'"
-    );
-
-    filters.push(
-      "drawtext=font='DejaVu Sans':text='NITISH CARTOON':fontcolor=yellow:fontsize=35:x=(w-text_w)/2:y=90:enable='" + enable + "'"
-    );
-
-    filters.push(
-      "drawtext=font='DejaVu Sans':textfile='" + first + "':fontcolor=white:fontsize=39:x=(w-text_w)/2:y=350:box=1:boxcolor=black@0.65:boxborderw=18:enable='" + enable + "'"
-    );
-
-    filters.push(
-      "drawtext=font='DejaVu Sans':textfile='" + second + "':fontcolor=yellow:fontsize=35:x=(w-text_w)/2:y=470:box=1:boxcolor=black@0.65:boxborderw=18:enable='" + enable + "'"
-    );
-
-    filters.push(
-      "drawtext=font='DejaVu Sans':text='Funny Hindi Comedy':fontcolor=white:fontsize=26:x=(w-text_w)/2:y=1120:enable='" + enable + "'"
-    );
-  });
-
-  console.log("Creating animated cartoon-style video...");
+    "drawtext=fontfile='${FONT}':text='Funny Family Comedy':fontsize=25:fontcolor=white:x=(w-text_w)/2:y=1200"
+  ].join(",");
 
   run("ffmpeg", [
     "-y",
     "-f", "lavfi",
-    "-i", "color=c=0x26345c:s=720x1280:r=25:d=25",
+    "-i", color=c=0x28365c:s=720x1280:r=25:d=${duration},
     "-i", audioFile,
-    "-vf", filters.join(","),
+    "-vf", filters,
     "-af", "apad",
-    "-t", "25",
+    "-t", String(duration),
     "-c:v", "libx264",
     "-preset", "ultrafast",
     "-pix_fmt", "yuv420p",
@@ -174,21 +190,58 @@ function makeVideo(story) {
     output
   ]);
 
+  return output;
+}
+
+function joinScenes(sceneFiles) {
+  const listFile = path.join(WORK, "scenes.txt");
+
+  const list = sceneFiles
+    .map(file => "file '" + file.replace(/\\/g, "/") + "'")
+    .join("\n");
+
+  fs.writeFileSync(listFile, list, "utf8");
+
+  const output = path.join(VIDEOS, "comedy_short.mp4");
+
+  run("ffmpeg", [
+    "-y",
+    "-f", "concat",
+    "-safe", "0",
+    "-i", listFile,
+    "-c", "copy",
+    "-movflags", "+faststart",
+    output
+  ]);
+
   if (!fs.existsSync(output) || fs.statSync(output).size === 0) {
-    throw new Error("Video create nahi hui");
+    throw new Error("Final video was not created");
   }
 
-  console.log("Video created:", output);
   return output;
 }
 
 async function main() {
+  fs.mkdirSync(VIDEOS, { recursive: true });
+  fs.mkdirSync(WORK, { recursive: true });
+
+  if (!fs.existsSync(FONT)) {
+    throw new Error("Hindi font missing. Install fonts-noto-core in workflow.");
+  }
+
   const story = makeStory();
-  const videoPath = makeVideo(story);
+
+  console.log("Selected story:", story.title);
+
+  const sceneFiles = story.scenes.map((scene, index) =>
+    makeScene(scene, index)
+  );
+
+  const videoPath = joinScenes(sceneFiles);
 
   const description =
-    "Funny Hindi Cartoon Comedy 😂\n" +
-    "Family-friendly comedy story for kids.\n\n" +
+    "मजेदार हिंदी कार्टून कॉमेडी 😂\n" +
+    "एक प्यारी सी फैमिली कॉमेडी कहानी।\n\n" +
     "#HindiComedy #CartoonComedy #KidsComedy #Shorts";
 
   const tags = [
