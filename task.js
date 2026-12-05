@@ -111,33 +111,77 @@ function makeVoice(line, filename, speaker) {
   const isChild = speaker === "child";
   const isMother = speaker === "मम्मी";
 
-  const voice = isMother
-    ? "hi-IN-SwaraNeural"
-    : "hi-IN-MadhurNeural";
+  const voices = isMother
+    ? ["hi-IN-SwaraNeural", "hi-IN-MadhurNeural"]
+    : ["hi-IN-MadhurNeural", "hi-IN-SwaraNeural"];
 
   const rate = isChild ? "+8%" : "-5%";
-  const pitch = isChild
-    ? "+12Hz"
-    : isMother
-      ? "+2Hz"
-      : "-2Hz";
+  const pitch = isChild ? "+12Hz" : isMother ? "+2Hz" : "-2Hz";
 
-  run(PYTHON, [
-    "-m", "edge_tts",
-    "--voice", voice,
-    "--rate", rate,
-    "--pitch", pitch,
-    "--text", text,
-    "--write-media", mp3
-  ]);
+  let success = false;
 
-  run("ffmpeg", [
-    "-y",
-    "-i", mp3,
-    "-ac", "1",
-    "-ar", "24000",
-    "-c:a", "pcm_s16le",
-    output
+  for (const voice of voices) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      console.log("Neural TTS:", voice, "Attempt:", attempt);
+
+      try {
+        if (fs.existsSync(mp3)) fs.unlinkSync(mp3);
+
+        const result = spawnSync(PYTHON, [
+          "-m", "edge_tts",
+          "--voice", voice,
+          "--rate", rate,
+          "--pitch", pitch,
+          "--text", text,
+          "--write-media", mp3
+        ], {
+          cwd: ROOT,
+          encoding: "utf8",
+          stdio: "inherit"
+        });
+
+        if (
+          !result.error &&
+          result.status === 0 &&
+          fs.existsSync(mp3) &&
+          fs.statSync(mp3).size > 0
+        ) {
+          success = true;
+          break;
+        }
+      } catch (error) {
+        console.log("Neural TTS attempt failed:", error.message);
+      }
+
+      console.log("Retrying Neural TTS...");
+      spawnSync("sleep", ["5"]);
+    }
+
+    if (success) break;
+  }
+
+  if (success) {
+    run("ffmpeg", [
+      "-y",
+      "-i", mp3,
+      "-ac", "1",
+      "-ar", "24000",
+      "-c:a", "pcm_s16le",
+      output
+    ]);
+
+    return output;
+  }
+
+  console.log("Neural TTS unavailable. Using Hindi fallback.");
+
+  run("espeak-ng", [
+    "-v", "hi",
+    "-s", isChild ? "155" : "130",
+    "-p", isChild ? "48" : "65",
+    "-a", "170",
+    "-f", saveText(filename + "_fallback.txt", text),
+    "-w", output
   ]);
 
   return output;
