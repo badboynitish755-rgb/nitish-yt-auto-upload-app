@@ -2,8 +2,12 @@ name: Nitish YT Auto Upload
 
 on:
   workflow_dispatch:
+
   schedule:
+    # सुबह 9:00 बजे भारत का समय
     - cron: "30 3 * * *"
+
+    # शाम 6:00 बजे भारत का समय
     - cron: "30 12 * * *"
 
 permissions:
@@ -15,6 +19,7 @@ concurrency:
 
 jobs:
   upload:
+    name: Generate and Upload YouTube Short
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -28,13 +33,28 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install FFmpeg and Hindi TTS
+      - name: Install FFmpeg, Hindi TTS and Fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
+
+      - name: Verify Required Software
+        run: |
+          node --version
+          npm --version
+          ffmpeg -version
+          ffprobe -version
+          espeak-ng --version
+          fc-match "Noto Sans Devanagari"
 
       - name: Install Dependencies
         run: npm install
+
+      - name: Check Project Files
+        run: |
+          test -f task.js
+          test -f uploader.js
+          test -f package.json
 
       - name: Run Video Automation
         env:
