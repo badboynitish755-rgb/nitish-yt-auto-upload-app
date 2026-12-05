@@ -7,6 +7,7 @@ const ROOT = __dirname;
 const VIDEOS = path.join(ROOT, "videos");
 const WORK = path.join(ROOT, "work");
 const FONT = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf";
+const PYTHON = path.join(ROOT, ".venv", "bin", "python");
 
 const STORIES = [
   {
@@ -92,7 +93,9 @@ function escapeFilterText(value) {
 
 function cleanDialogue(line) {
   const position = line.indexOf(":");
-  return position >= 0 ? line.substring(position + 1).trim() : line.trim();
+  return position >= 0
+    ? line.substring(position + 1).trim()
+    : line.trim();
 }
 
 function makeStory() {
@@ -102,18 +105,39 @@ function makeStory() {
 
 function makeVoice(line, filename, speaker) {
   const text = cleanDialogue(line);
-  const textFile = saveText(filename + ".txt", text);
   const output = path.join(WORK, filename + ".wav");
+  const mp3 = path.join(WORK, filename + ".mp3");
 
-  const adult = speaker === "adult";
+  const isChild = speaker === "child";
+  const isMother = speaker === "मम्मी";
 
-  run("espeak-ng", [
-    "-v", "hi",
-    "-s", adult ? "130" : "155",
-    "-p", adult ? "65" : "48",
-    "-a", "170",
-    "-f", textFile,
-    "-w", output
+  const voice = isMother
+    ? "hi-IN-SwaraNeural"
+    : "hi-IN-MadhurNeural";
+
+  const rate = isChild ? "+8%" : "-5%";
+  const pitch = isChild
+    ? "+12Hz"
+    : isMother
+      ? "+2Hz"
+      : "-2Hz";
+
+  run(PYTHON, [
+    "-m", "edge_tts",
+    "--voice", voice,
+    "--rate", rate,
+    "--pitch", pitch,
+    "--text", text,
+    "--write-media", mp3
+  ]);
+
+  run("ffmpeg", [
+    "-y",
+    "-i", mp3,
+    "-ac", "1",
+    "-ar", "24000",
+    "-c:a", "pcm_s16le",
+    output
   ]);
 
   return output;
@@ -165,7 +189,6 @@ function makeCharacterFilters(story) {
 
   const filters = [];
 
-  // Adult character
   filters.push(
     "drawbox=x=" + adultX + ":y='390+7*sin(t*4)':w=175:h=175:color=0xffd0a0:t=fill"
   );
@@ -197,7 +220,6 @@ function makeCharacterFilters(story) {
     "drawbox=x=" + (adultX + 100) + ":y=820:w=38:h=110:color=0x303040:t=fill"
   );
 
-  // Child character
   filters.push(
     "drawbox=x='" + childX + "+5*sin(t*4)':y='400+9*sin(t*5)':w=165:h=165:color=0xffd0a0:t=fill"
   );
@@ -248,7 +270,7 @@ function makeScene(scene, index, story) {
   const adultVoice = makeVoice(
     scene[0],
     "adult_" + index,
-    "adult"
+    story.adult
   );
 
   const childVoice = makeVoice(
@@ -343,6 +365,10 @@ async function main() {
 
   if (!fs.existsSync(FONT)) {
     throw new Error("Hindi font missing. Install fonts-noto-core.");
+  }
+
+  if (!fs.existsSync(PYTHON)) {
+    throw new Error("Neural TTS Python environment is missing.");
   }
 
   const story = makeStory();
