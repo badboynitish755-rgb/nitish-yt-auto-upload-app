@@ -8,23 +8,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_DIR = os.path.join(ROOT, "assets", "characters")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
+OUTLINE = (48, 31, 29, 255)
 
-def make_character(name, expression="neutral", talking=False):
+POSES = ["normal", "explain", "point", "handsup"]
+
+
+def make_character(name, expression="neutral", talking=False, pose="normal"):
     img = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-
-    outline = (48, 31, 29, 255)
-
-    def ellipse(box, fill, outline_color=outline, width=5):
-        d.ellipse(box, fill=fill, outline=outline_color, width=width)
-
-    def line(points, fill=outline, width=7):
-        d.line(points, fill=fill, width=width, joint="curve")
-
-    # FIXED: polygon now has a default fill color
-    def polygon(points, fill=(55, 45, 65, 255), outline_color=outline):
-        d.polygon(points, fill=fill)
-        d.line(points + [points[0]], fill=outline_color, width=5, joint="curve")
 
     if name == "mummy":
         skin = (238, 177, 135, 255)
@@ -38,6 +29,16 @@ def make_character(name, expression="neutral", talking=False):
         clothes = (35, 132, 210, 255)
         clothes_light = (255, 218, 75, 255)
         is_mummy = False
+
+    def ellipse(box, fill, outline=OUTLINE, width=5):
+        d.ellipse(box, fill=fill, outline=outline, width=width)
+
+    def line(points, fill=OUTLINE, width=7):
+        d.line(points, fill=fill, width=width, joint="curve")
+
+    def polygon(points, fill, outline=OUTLINE):
+        d.polygon(points, fill=fill)
+        d.line(points + [points[0]], fill=outline, width=5, joint="curve")
 
     # Shadow
     ellipse((115, 690, 400, 738), (0, 0, 0, 45), None, 0)
@@ -83,8 +84,12 @@ def make_character(name, expression="neutral", talking=False):
             clothes
         )
 
-        d.arc((205, 340, 305, 430), 0, 180,
-              fill=clothes_light, width=8)
+        d.arc(
+            (205, 340, 305, 430),
+            0, 180,
+            fill=clothes_light,
+            width=8
+        )
         ellipse((245, 405, 265, 425), clothes_light, None, 0)
 
     else:
@@ -93,21 +98,74 @@ def make_character(name, expression="neutral", talking=False):
             clothes
         )
 
-        d.arc((210, 320, 300, 390), 0, 180,
-              fill=(255, 255, 255, 255), width=9)
+        d.arc(
+            (210, 320, 300, 390),
+            0, 180,
+            fill=(255, 255, 255, 255),
+            width=9
+        )
 
         polygon(
             [(225, 430), (285, 430), (255, 485)],
             clothes_light
         )
 
+    # --------------------------------
+    # ANIMATED HAND AND ARM POSES
+    # --------------------------------
+
+    if pose == "handsup":
+        left_points = [(165, 375), (120, 320), (105, 255)]
+        right_points = [(345, 375), (395, 320), (410, 255)]
+        left_hand = (85, 225, 125, 270)
+        right_hand = (390, 225, 430, 270)
+
+    elif pose == "point":
+        left_points = [(165, 375), (115, 445), (135, 535)]
+        right_points = [(345, 375), (395, 330), (440, 285)]
+        left_hand = (112, 515, 155, 565)
+        right_hand = (420, 255, 465, 300)
+
+    elif pose == "explain":
+        left_points = [(165, 375), (105, 345), (85, 305)]
+        right_points = [(345, 375), (405, 345), (425, 305)]
+        left_hand = (65, 280, 105, 325)
+        right_hand = (405, 280, 445, 325)
+
+    else:
+        left_points = [(165, 375), (105, 475), (135, 545)]
+        right_points = [(345, 375), (405, 475), (375, 545)]
+        left_hand = (112, 525, 155, 575)
+        right_hand = (355, 525, 400, 575)
+
     # Arms
-    line([(165, 375), (105, 475), (135, 545)], skin, 27)
-    line([(345, 375), (405, 475), (375, 545)], skin, 27)
+    line(left_points, skin, 27)
+    line(right_points, skin, 27)
 
     # Hands
-    ellipse((112, 525, 155, 575), skin)
-    ellipse((355, 525, 400, 575), skin)
+    ellipse(left_hand, skin)
+    ellipse(right_hand, skin)
+
+    # Fingers for raised and explaining poses
+    if pose in ["handsup", "explain", "point"]:
+        if pose == "point":
+            # Pointing index finger
+            line(
+                [(440, 280), (455, 245)],
+                skin,
+                15
+            )
+        else:
+            line(
+                [(105, 250), (100, 220)],
+                skin,
+                10
+            )
+            line(
+                [(410, 250), (415, 220)],
+                skin,
+                10
+            )
 
     # Neck
     d.rectangle((218, 285, 294, 370), fill=skin)
@@ -134,6 +192,7 @@ def make_character(name, expression="neutral", talking=False):
 
     else:
         d.pieslice((125, 40, 390, 230), 180, 360, fill=hair)
+
         polygon(
             [(145, 150), (155, 85), (210, 45),
              (260, 80), (310, 45), (365, 105), (360, 165)],
@@ -144,11 +203,11 @@ def make_character(name, expression="neutral", talking=False):
     brow_y = 170
 
     if expression == "angry":
-        line([(185, brow_y + 5), (225, brow_y - 10)], outline, 9)
-        line([(285, brow_y - 10), (325, brow_y + 5)], outline, 9)
+        line([(185, brow_y + 5), (225, brow_y - 10)], OUTLINE, 9)
+        line([(285, brow_y - 10), (325, brow_y + 5)], OUTLINE, 9)
     else:
-        line([(185, brow_y), (225, brow_y - 5)], outline, 7)
-        line([(285, brow_y - 5), (325, brow_y)], outline, 7)
+        line([(185, brow_y), (225, brow_y - 5)], OUTLINE, 7)
+        line([(285, brow_y - 5), (325, brow_y)], OUTLINE, 7)
 
     # Eyes
     if expression == "sad":
@@ -165,8 +224,11 @@ def make_character(name, expression="neutral", talking=False):
         ellipse((292, 190, 313, 230), (40, 35, 30, 255), None, 0)
 
     # Nose
-    line([(255, 225), (245, 250), (260, 255)],
-         (155, 91, 70, 255), 5)
+    line(
+        [(255, 225), (245, 250), (260, 255)],
+        (155, 91, 70, 255),
+        5
+    )
 
     # Mouth
     if talking:
@@ -174,12 +236,20 @@ def make_character(name, expression="neutral", talking=False):
         ellipse((243, 298, 272, 310), (245, 100, 120, 255), None, 0)
 
     elif expression == "happy":
-        d.arc((215, 255, 300, 320), 10, 170,
-              fill=(120, 35, 40, 255), width=10)
+        d.arc(
+            (215, 255, 300, 320),
+            10, 170,
+            fill=(120, 35, 40, 255),
+            width=10
+        )
 
     elif expression == "sad":
-        d.arc((220, 290, 295, 345), 190, 350,
-              fill=(120, 35, 40, 255), width=9)
+        d.arc(
+            (220, 290, 295, 345),
+            190, 350,
+            fill=(120, 35, 40, 255),
+            width=9
+        )
 
     elif expression == "angry":
         line([(225, 300), (285, 300)], (120, 35, 40, 255), 9)
@@ -198,10 +268,13 @@ def make_character(name, expression="neutral", talking=False):
     return img
 
 
-def save_character(name, expression, talking=False):
-    image = make_character(name, expression, talking)
+def save_character(name, expression, talking=False, pose="normal"):
+    image = make_character(name, expression, talking, pose)
 
     filename = name + "_" + expression
+
+    if pose != "normal":
+        filename += "_" + pose
 
     if talking:
         filename += "_talk"
@@ -211,21 +284,28 @@ def save_character(name, expression, talking=False):
     output_path = os.path.join(OUTPUT_DIR, filename)
     image.save(output_path, "PNG")
 
-    print("Created:", output_path)
+    print("Created:", filename)
 
 
 def main():
     characters = ["mummy", "beta"]
     expressions = ["neutral", "happy", "sad", "angry"]
 
+    total = 0
+
     for character in characters:
         for expression in expressions:
-            save_character(character, expression, False)
-            save_character(character, expression, True)
+            for pose in POSES:
+                save_character(character, expression, False, pose)
+                save_character(character, expression, True, pose)
+                total += 2
 
     print("\n================================")
     print("CARTOON CHARACTERS CREATED!")
-    print("Total PNG images: 16")
+    print("Total PNG images:", total)
+    print("Characters:", characters)
+    print("Expressions:", expressions)
+    print("Poses:", POSES)
     print("Folder:", OUTPUT_DIR)
     print("================================")
 
