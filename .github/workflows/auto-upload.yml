@@ -44,13 +44,18 @@ jobs:
           fc-match "Noto Sans Devanagari"
           python3 --version
 
-      - name: Install Neural Hindi TTS
+      - name: Install Python Dependencies
         run: |
           python3 -m venv .venv
           .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install edge-tts
+          .venv/bin/python -m pip install edge-tts Pillow
 
-      - name: Install Dependencies
+      - name: Generate Cartoon Characters
+        run: |
+          test -f character_generator.py
+          .venv/bin/python character_generator.py
+
+      - name: Install Node Dependencies
         run: npm install
 
       - name: Check Project Files
@@ -58,7 +63,11 @@ jobs:
           test -f task.js
           test -f uploader.js
           test -f package.json
+          test -f character_generator.py
+          test -f cartoon_renderer.py
           test -f .venv/bin/python
+          test -d assets/characters
+          ls -lh assets/characters
 
       - name: Run Video Automation
         env:
