@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install FFmpeg, Python, Fonts and Text Libraries
+      - name: Install FFmpeg, Python, Fonts and Pillow Libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -42,7 +42,15 @@ jobs:
             fontconfig \
             libraqm-dev \
             libharfbuzz-dev \
-            libfribidi-dev
+            libfribidi-dev \
+            libjpeg-dev \
+            zlib1g-dev \
+            libfreetype-dev \
+            liblcms2-dev \
+            libtiff-dev \
+            libwebp-dev \
+            libopenjp2-7-dev \
+            libxcb1-dev
 
       - name: Verify Hindi Font
         run: |
