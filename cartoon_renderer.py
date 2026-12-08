@@ -55,7 +55,6 @@ HINDI_FONT = find_hindi_font()
 
 FONT_TITLE = ImageFont.truetype(HINDI_FONT, 58)
 FONT_DIALOGUE = ImageFont.truetype(HINDI_FONT, 49)
-FONT_SMALL = ImageFont.truetype(HINDI_FONT, 30)
 
 
 # ---------------- DRAW HELPERS ----------------
@@ -95,13 +94,11 @@ def make_background(scene_number, background_name):
         )
         draw.line((0, y, WIDTH, y), fill=color)
 
-    # Wall
     draw.rectangle(
         (0, 0, WIDTH, 1450),
         fill=(255, 255, 255)
     )
 
-    # Window
     rounded_rectangle(
         draw,
         (65, 170, 390, 580),
@@ -114,7 +111,6 @@ def make_background(scene_number, background_name):
     draw.line((225, 170, 225, 580), fill="white", width=12)
     draw.line((65, 375, 390, 375), fill="white", width=12)
 
-    # Wall decoration
     rounded_rectangle(
         draw,
         (690, 190, 1000, 440),
@@ -124,7 +120,6 @@ def make_background(scene_number, background_name):
         12
     )
 
-    # Floor
     draw.rectangle(
         (0, 1450, WIDTH, HEIGHT),
         fill=(190, 135, 95)
@@ -194,37 +189,31 @@ def make_background(scene_number, background_name):
     return img.convert("RGBA")
 
 
-# ---------------- CHARACTERS ----------------
+# ---------------- CHARACTER LOADING ----------------
 
-def get_character(name, expression, talking):
-    filename = name + "_" + expression
+def get_character(name, expression, talking, pose="normal"):
+    suffix = "_talk" if talking else ""
 
-    if talking:
-        filename += "_talk"
+    filenames = [
+        f"{name}_{expression}_{pose}{suffix}.png",
+        f"{name}_{expression}{suffix}.png",
+        f"{name}_neutral_{pose}{suffix}.png",
+        f"{name}_neutral{suffix}.png",
+        f"{name}_neutral.png"
+    ]
 
-    filename += ".png"
-    path = os.path.join(CHAR_DIR, filename)
+    for filename in filenames:
+        path = os.path.join(CHAR_DIR, filename)
 
-    if not os.path.exists(path):
-        path = os.path.join(
-            CHAR_DIR,
-            name + "_neutral.png"
-        )
+        if os.path.isfile(path):
+            return Image.open(path).convert("RGBA")
 
-    if not os.path.exists(path):
-        raise FileNotFoundError(
-            "Character image missing: " + path
-        )
-
-    return Image.open(path).convert("RGBA")
+    raise FileNotFoundError(
+        f"Character image missing for {name}, {expression}, {pose}"
+    )
 
 
 def blink_character(image, name):
-    """
-    Temporary eyelid overlay to create a blinking effect.
-    Coordinates match the resized character sprite.
-    """
-
     result = image.copy()
     draw = ImageDraw.Draw(result)
 
@@ -233,11 +222,9 @@ def blink_character(image, name):
     else:
         skin = (239, 181, 142, 255)
 
-    # Cover eyes with skin-colored eyelids
     draw.ellipse((150, 158, 195, 193), fill=skin)
     draw.ellipse((241, 158, 286, 193), fill=skin)
 
-    # Eyelid lines
     draw.arc(
         (150, 165, 195, 190),
         0, 180,
@@ -255,12 +242,9 @@ def blink_character(image, name):
     return result
 
 
-def animate_character(base_image, frame, name, talking):
-    """
-    Body bounce, gentle side movement, head/body tilt,
-    and blinking animation.
-    """
+# ---------------- CHARACTER ANIMATION ----------------
 
+def animate_character(base_image, frame, name):
     phase = frame * 0.16
 
     bob = int(math.sin(phase * 1.8) * 12)
@@ -273,13 +257,9 @@ def animate_character(base_image, frame, name, talking):
 
     sprite = base_image.copy()
 
-    # Blink briefly at intervals
-    blink_frame = frame % 72
-
-    if blink_frame in [0, 1, 2]:
+    if frame % 72 in [0, 1, 2]:
         sprite = blink_character(sprite, name)
 
-    # Slight body rotation
     sprite = sprite.rotate(
         tilt,
         resample=Image.Resampling.BICUBIC,
@@ -287,6 +267,37 @@ def animate_character(base_image, frame, name, talking):
     )
 
     return sprite, int(sway), bob
+
+
+# ---------------- GESTURE ANIMATION ----------------
+
+def choose_pose(scene, frame, speaker):
+    requested_pose = str(scene.get("pose", "")).lower()
+
+    valid_poses = ["normal", "explain", "point", "handsup"]
+
+    if requested_pose in valid_poses:
+        return requested_pose
+
+    emotion = str(scene.get("emotion", "neutral")).lower()
+
+    if emotion == "angry":
+        poses = ["explain", "handsup", "point"]
+    elif emotion == "happy":
+        poses = ["explain", "handsup", "explain"]
+    elif emotion == "sad":
+        poses = ["normal", "explain"]
+    else:
+        poses = ["explain", "point", "explain", "normal"]
+
+    # Change gesture every few seconds
+    gesture_period = max(1, FPS * 2)
+    gesture_index = (frame // gesture_period) % len(poses)
+
+    if speaker == "none":
+        return "normal"
+
+    return poses[gesture_index]
 
 
 # ---------------- DIALOGUE ----------------
@@ -301,7 +312,6 @@ def wrap_text(text, font, max_width):
 
     for word in words:
         test = word if not current else current + " " + word
-
         box = draw.textbbox((0, 0), test, font=font)
 
         if box[2] - box[0] <= max_width:
@@ -320,7 +330,6 @@ def wrap_text(text, font, max_width):
 def draw_dialogue(img, speaker, dialogue, frame):
     draw = ImageDraw.Draw(img)
 
-    # Slightly animated dialogue panel
     pulse = int((math.sin(frame * 0.15) + 1) * 3)
 
     panel = (
@@ -408,60 +417,56 @@ def render_scene(scene, scene_index, start_frame):
     character_width = 420
     character_height = 630
 
-    mummy_normal = get_character("mummy", expression, False)
-    beta_normal = get_character("beta", expression, False)
-
-    mummy_talk = get_character("mummy", expression, True)
-    beta_talk = get_character("beta", expression, True)
-
-    mummy_normal = mummy_normal.resize(
-        (character_width, character_height),
-        Image.Resampling.LANCZOS
-    )
-
-    beta_normal = beta_normal.resize(
-        (character_width, character_height),
-        Image.Resampling.LANCZOS
-    )
-
-    mummy_talk = mummy_talk.resize(
-        (character_width, character_height),
-        Image.Resampling.LANCZOS
-    )
-
-    beta_talk = beta_talk.resize(
-        (character_width, character_height),
-        Image.Resampling.LANCZOS
-    )
-
     for frame in range(frame_count):
         img = background.copy()
 
-        # Alternating mouth animation
         mouth_open = (frame // 2) % 2 == 0
 
-        if speaker == "mummy" and mouth_open:
-            mummy_base = mummy_talk
-        else:
-            mummy_base = mummy_normal
+        mummy_talking = speaker in ["mummy", "both"] and mouth_open
+        beta_talking = speaker in ["beta", "both"] and mouth_open
 
-        if speaker == "beta" and mouth_open:
-            beta_base = beta_talk
-        else:
-            beta_base = beta_normal
+        mummy_pose = choose_pose(scene, frame, speaker)
+        beta_pose = choose_pose(scene, frame + 12, speaker)
+
+        if speaker == "mummy":
+            beta_pose = "normal"
+        elif speaker == "beta":
+            mummy_pose = "normal"
+
+        mummy_base = get_character(
+            "mummy",
+            expression,
+            mummy_talking,
+            mummy_pose
+        )
+
+        beta_base = get_character(
+            "beta",
+            expression,
+            beta_talking,
+            beta_pose
+        )
+
+        mummy_base = mummy_base.resize(
+            (character_width, character_height),
+            Image.Resampling.LANCZOS
+        )
+
+        beta_base = beta_base.resize(
+            (character_width, character_height),
+            Image.Resampling.LANCZOS
+        )
 
         mummy, mummy_sway, mummy_bob = animate_character(
             mummy_base,
             frame,
-            "mummy",
-            speaker == "mummy"
+            "mummy"
         )
 
         beta, beta_sway, beta_bob = animate_character(
             beta_base,
             frame + 18,
-            "beta",
-            speaker == "beta"
+            "beta"
         )
 
         mummy_x = 65 + mummy_sway
@@ -470,15 +475,8 @@ def render_scene(scene, scene_index, start_frame):
         mummy_y = 990 + mummy_bob
         beta_y = 990 + beta_bob
 
-        img.alpha_composite(
-            mummy,
-            (mummy_x, mummy_y)
-        )
-
-        img.alpha_composite(
-            beta,
-            (beta_x, beta_y)
-        )
+        img.alpha_composite(mummy, (mummy_x, mummy_y))
+        img.alpha_composite(beta, (beta_x, beta_y))
 
         draw_dialogue(
             img,
