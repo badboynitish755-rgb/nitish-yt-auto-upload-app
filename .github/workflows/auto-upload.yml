@@ -29,22 +29,36 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install FFmpeg, Python and Hindi Fonts
+      - name: Install FFmpeg, Python, Fonts and Text Libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core python3-venv espeak-ng fontconfig
+          sudo apt-get install -y \
+            ffmpeg \
+            fonts-noto-core \
+            python3-venv \
+            python3-dev \
+            build-essential \
+            espeak-ng \
+            fontconfig \
+            libraqm-dev \
+            libharfbuzz-dev \
+            libfribidi-dev
 
       - name: Verify Hindi Font
         run: |
           FONT_PATH="$(fc-match -f '%{file}' 'Noto Sans Devanagari' | head -n 1)"
           echo "Hindi font found: $FONT_PATH"
           test -f "$FONT_PATH"
+
           sudo mkdir -p /usr/share/fonts/truetype/noto
+
           if [ "$FONT_PATH" != "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf" ]; then
             sudo ln -sf "$FONT_PATH" /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
           fi
+
           fc-cache -f
           test -f /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+
           echo "Hindi font verified successfully"
 
       - name: Verify Required Software
@@ -59,8 +73,13 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python3 -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install edge-tts Pillow
+          .venv/bin/python -m pip install --upgrade pip setuptools wheel
+          .venv/bin/python -m pip install edge-tts
+          .venv/bin/python -m pip install --no-binary=Pillow Pillow
+
+      - name: Verify Hindi Text Shaping
+        run: |
+          .venv/bin/python -c "from PIL import ImageFont, features; print('Pillow:', __import__('PIL').__version__); print('RAQM:', features.check_feature('raqm')); assert features.check_feature('raqm'), 'RAQM is not available'"
 
       - name: Generate Cartoon Characters
         run: |
