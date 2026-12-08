@@ -3,7 +3,7 @@ import json
 import math
 import shutil
 import subprocess
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CHAR_DIR = os.path.join(ROOT, "assets", "characters")
@@ -15,15 +15,18 @@ WIDTH = 1080
 HEIGHT = 1920
 FPS = 12
 
+CHARACTER_WIDTH = 420
+CHARACTER_HEIGHT = 630
+
 os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
 
-
-# ---------------- FONT ----------------
+# ---------------- HINDI FONT AND TEXT SHAPING ----------------
 
 def find_hindi_font():
     candidates = [
         "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf"
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf"
     ]
 
     for path in candidates:
@@ -37,24 +40,38 @@ def find_hindi_font():
             text=True,
             check=True
         )
-
         path = result.stdout.strip()
 
         if path and os.path.isfile(path):
             return path
-
     except Exception:
         pass
 
     raise RuntimeError(
-        "Hindi font not found. Install fonts-noto-core in GitHub Actions."
+        "Hindi font missing. Install fonts-noto-core."
     )
 
 
+if not features.check_feature("raqm"):
+    raise RuntimeError(
+        "Pillow RAQM support is missing. "
+        "Install libraqm, HarfBuzz and FriBidi before installing Pillow."
+    )
+
 HINDI_FONT = find_hindi_font()
 
-FONT_TITLE = ImageFont.truetype(HINDI_FONT, 58)
-FONT_DIALOGUE = ImageFont.truetype(HINDI_FONT, 49)
+FONT_TITLE = ImageFont.truetype(
+    HINDI_FONT, 58,
+    layout_engine=ImageFont.Layout.RAQM
+)
+
+FONT_DIALOGUE = ImageFont.truetype(
+    HINDI_FONT, 49,
+    layout_engine=ImageFont.Layout.RAQM
+)
+
+print("Hindi font:", HINDI_FONT)
+print("Hindi text shaping: RAQM enabled")
 
 
 # ---------------- DRAW HELPERS ----------------
@@ -189,9 +206,17 @@ def make_background(scene_number, background_name):
     return img.convert("RGBA")
 
 
-# ---------------- CHARACTER LOADING ----------------
+# ---------------- CHARACTER IMAGE CACHE ----------------
+
+CHARACTER_CACHE = {}
+
 
 def get_character(name, expression, talking, pose="normal"):
+    key = (name, expression, talking, pose)
+
+    if key in CHARACTER_CACHE:
+        return CHARACTER_CACHE[key]
+
     suffix = "_talk" if talking else ""
 
     filenames = [
@@ -206,12 +231,21 @@ def get_character(name, expression, talking, pose="normal"):
         path = os.path.join(CHAR_DIR, filename)
 
         if os.path.isfile(path):
-            return Image.open(path).convert("RGBA")
+            image = Image.open(path).convert("RGBA")
+            image = image.resize(
+                (CHARACTER_WIDTH, CHARACTER_HEIGHT),
+                Image.Resampling.LANCZOS
+            )
+
+            CHARACTER_CACHE[key] = image
+            return image
 
     raise FileNotFoundError(
-        f"Character image missing for {name}, {expression}, {pose}"
+        f"Character image missing: {name}, {expression}, {pose}"
     )
 
+
+# ---------------- BLINKING ----------------
 
 def blink_character(image, name):
     result = image.copy()
@@ -242,7 +276,12 @@ def blink_character(image, name):
     return result
 
 
-# ---------------- CHARACTER ANIMATION ----------------
+def is_blink_frame(frame, offset=0):
+    value = (frame + offset) % 84
+    return value in [0, 1, 2]
+
+
+# ---------------- CHARACTER MOVEMENT ----------------
 
 def animate_character(base_image, frame, name):
     phase = frame * 0.16
@@ -257,7 +296,7 @@ def animate_character(base_image, frame, name):
 
     sprite = base_image.copy()
 
-    if frame % 72 in [0, 1, 2]:
+    if is_blink_frame(frame, 0 if name == "mummy" else 18):
         sprite = blink_character(sprite, name)
 
     sprite = sprite.rotate(
@@ -269,7 +308,7 @@ def animate_character(base_image, frame, name):
     return sprite, int(sway), bob
 
 
-# ---------------- GESTURE ANIMATION ----------------
+# ---------------- GESTURE SELECTION ----------------
 
 def choose_pose(scene, frame, speaker):
     requested_pose = str(scene.get("pose", "")).lower()
@@ -279,28 +318,38 @@ def choose_pose(scene, frame, speaker):
     if requested_pose in valid_poses:
         return requested_pose
 
+    if speaker == "none":
+        return "normal"
+
     emotion = str(scene.get("emotion", "neutral")).lower()
 
     if emotion == "angry":
-        poses = ["explain", "handsup", "point"]
+        poses = ["explain", "point", "handsup"]
     elif emotion == "happy":
         poses = ["explain", "handsup", "explain"]
     elif emotion == "sad":
         poses = ["normal", "explain"]
     else:
-        poses = ["explain", "point", "explain", "normal"]
+        poses = ["explain", "point", "normal", "explain"]
 
-    # Change gesture every few seconds
-    gesture_period = max(1, FPS * 2)
+    gesture_period = max(1, int(FPS * 1.5))
     gesture_index = (frame // gesture_period) % len(poses)
-
-    if speaker == "none":
-        return "normal"
 
     return poses[gesture_index]
 
 
-# ---------------- DIALOGUE ----------------
+# ---------------- HINDI DIALOGUE TEXT ----------------
+
+def text_width(draw, text, font):
+    box = draw.textbbox(
+        (0, 0),
+        text,
+        font=font,
+        direction="ltr",
+        language="hi"
+    )
+    return box[2] - box[0]
+
 
 def wrap_text(text, font, max_width):
     words = str(text).split()
@@ -312,13 +361,13 @@ def wrap_text(text, font, max_width):
 
     for word in words:
         test = word if not current else current + " " + word
-        box = draw.textbbox((0, 0), test, font=font)
 
-        if box[2] - box[0] <= max_width:
+        if text_width(draw, test, font) <= max_width:
             current = test
         else:
             if current:
                 lines.append(current)
+
             current = word
 
     if current:
@@ -351,11 +400,9 @@ def draw_dialogue(img, speaker, dialogue, frame):
     if speaker == "mummy":
         label = "MUMMY"
         label_color = (255, 155, 190)
-
     elif speaker == "beta":
         label = "BETA"
         label_color = (110, 205, 255)
-
     else:
         label = "MUMMY & BETA"
         label_color = (255, 220, 100)
@@ -380,7 +427,9 @@ def draw_dialogue(img, speaker, dialogue, frame):
             font=FONT_DIALOGUE,
             fill=(255, 255, 255),
             stroke_width=2,
-            stroke_fill=(0, 0, 0)
+            stroke_fill=(0, 0, 0),
+            direction="ltr",
+            language="hi"
         )
 
         y += 58
@@ -414,9 +463,6 @@ def render_scene(scene, scene_index, start_frame):
         background_name
     )
 
-    character_width = 420
-    character_height = 630
-
     for frame in range(frame_count):
         img = background.copy()
 
@@ -445,16 +491,6 @@ def render_scene(scene, scene_index, start_frame):
             expression,
             beta_talking,
             beta_pose
-        )
-
-        mummy_base = mummy_base.resize(
-            (character_width, character_height),
-            Image.Resampling.LANCZOS
-        )
-
-        beta_base = beta_base.resize(
-            (character_width, character_height),
-            Image.Resampling.LANCZOS
         )
 
         mummy, mummy_sway, mummy_bob = animate_character(
@@ -528,12 +564,16 @@ def main():
 
     os.makedirs(WORK_DIR, exist_ok=True)
 
+    CHARACTER_CACHE.clear()
+
     frame_number = 0
 
     print("CARTOON ANIMATION STARTED")
     print("Hindi font:", HINDI_FONT)
+    print("RAQM text shaping: ENABLED")
     print("Resolution: 1080x1920")
-    print("Frame rate: 30 FPS output")
+    print("Render FPS:", FPS)
+    print("Final video FPS: 30")
 
     for index, scene in enumerate(scenes):
         print("Rendering scene:", index + 1)
