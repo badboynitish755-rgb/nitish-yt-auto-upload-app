@@ -6,41 +6,59 @@ import subprocess
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-
 CHAR_DIR = os.path.join(ROOT, "assets", "characters")
 WORK_DIR = os.path.join(ROOT, "work", "cartoon_frames")
-VIDEO_DIR = os.path.join(ROOT, "videos")
-
-INPUT_FILE = os.path.join(ROOT, "cartoon_scenes.json")
 OUTPUT_FILE = os.path.join(ROOT, "work", "cartoon_silent.mp4")
+INPUT_FILE = os.path.join(ROOT, "cartoon_scenes.json")
 
 WIDTH = 1080
 HEIGHT = 1920
 FPS = 12
 
-os.makedirs(WORK_DIR, exist_ok=True)
-os.makedirs(VIDEO_DIR, exist_ok=True)
 os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
 
 
-def load_font(size):
-    font_paths = [
+# ---------------- FONT ----------------
+
+def find_hindi_font():
+    candidates = [
         "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf"
     ]
 
-    for font_path in font_paths:
-        if os.path.exists(font_path):
-            return ImageFont.truetype(font_path, size)
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
 
-    return ImageFont.load_default()
+    try:
+        result = subprocess.run(
+            ["fc-match", "-f", "%{file}", "Noto Sans Devanagari"],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        path = result.stdout.strip()
+
+        if path and os.path.isfile(path):
+            return path
+
+    except Exception:
+        pass
+
+    raise RuntimeError(
+        "Hindi font not found. Install fonts-noto-core in GitHub Actions."
+    )
 
 
-FONT_TITLE = load_font(58)
-FONT_DIALOGUE = load_font(49)
-FONT_SMALL = load_font(30)
+HINDI_FONT = find_hindi_font()
 
+FONT_TITLE = ImageFont.truetype(HINDI_FONT, 58)
+FONT_DIALOGUE = ImageFont.truetype(HINDI_FONT, 49)
+FONT_SMALL = ImageFont.truetype(HINDI_FONT, 30)
+
+
+# ---------------- DRAW HELPERS ----------------
 
 def rounded_rectangle(draw, box, radius, fill, outline=None, width=1):
     draw.rounded_rectangle(
@@ -69,24 +87,21 @@ def make_background(scene_number, background_name):
         backgrounds["home"]
     )
 
-    # Vertical color gradient
     for y in range(HEIGHT):
         ratio = y / HEIGHT
-
         color = tuple(
             int(top[i] * (1 - ratio) + bottom[i] * ratio)
             for i in range(3)
         )
-
         draw.line((0, y, WIDTH, y), fill=color)
 
-    # Background wall
+    # Wall
     draw.rectangle(
         (0, 0, WIDTH, 1450),
-        fill=(255, 255, 255, 25)
+        fill=(255, 255, 255)
     )
 
-    # Windows
+    # Window
     rounded_rectangle(
         draw,
         (65, 170, 390, 580),
@@ -115,7 +130,6 @@ def make_background(scene_number, background_name):
         fill=(190, 135, 95)
     )
 
-    # Floor lines
     for x in range(0, WIDTH, 180):
         draw.line(
             (x, 1450, x - 80, HEIGHT),
@@ -123,7 +137,6 @@ def make_background(scene_number, background_name):
             width=5
         )
 
-    # Background-specific objects
     if background_name == "kitchen":
         rounded_rectangle(
             draw,
@@ -181,6 +194,8 @@ def make_background(scene_number, background_name):
     return img.convert("RGBA")
 
 
+# ---------------- CHARACTERS ----------------
+
 def get_character(name, expression, talking):
     filename = name + "_" + expression
 
@@ -188,24 +203,93 @@ def get_character(name, expression, talking):
         filename += "_talk"
 
     filename += ".png"
-
     path = os.path.join(CHAR_DIR, filename)
 
     if not os.path.exists(path):
-        fallback = os.path.join(
+        path = os.path.join(
             CHAR_DIR,
             name + "_neutral.png"
         )
 
-        if not os.path.exists(fallback):
-            raise FileNotFoundError(
-                "Character image missing: " + path
-            )
-
-        path = fallback
+    if not os.path.exists(path):
+        raise FileNotFoundError(
+            "Character image missing: " + path
+        )
 
     return Image.open(path).convert("RGBA")
 
+
+def blink_character(image, name):
+    """
+    Temporary eyelid overlay to create a blinking effect.
+    Coordinates match the resized character sprite.
+    """
+
+    result = image.copy()
+    draw = ImageDraw.Draw(result)
+
+    if name == "mummy":
+        skin = (238, 177, 135, 255)
+    else:
+        skin = (239, 181, 142, 255)
+
+    # Cover eyes with skin-colored eyelids
+    draw.ellipse((150, 158, 195, 193), fill=skin)
+    draw.ellipse((241, 158, 286, 193), fill=skin)
+
+    # Eyelid lines
+    draw.arc(
+        (150, 165, 195, 190),
+        0, 180,
+        fill=(70, 40, 35, 255),
+        width=4
+    )
+
+    draw.arc(
+        (241, 165, 286, 190),
+        0, 180,
+        fill=(70, 40, 35, 255),
+        width=4
+    )
+
+    return result
+
+
+def animate_character(base_image, frame, name, talking):
+    """
+    Body bounce, gentle side movement, head/body tilt,
+    and blinking animation.
+    """
+
+    phase = frame * 0.16
+
+    bob = int(math.sin(phase * 1.8) * 12)
+    sway = math.sin(phase) * 7
+
+    if name == "mummy":
+        tilt = math.sin(phase * 0.8) * 2.2
+    else:
+        tilt = math.sin(phase * 1.1 + 1) * 3.0
+
+    sprite = base_image.copy()
+
+    # Blink briefly at intervals
+    blink_frame = frame % 72
+
+    if blink_frame in [0, 1, 2]:
+        sprite = blink_character(sprite, name)
+
+    # Slight body rotation
+    sprite = sprite.rotate(
+        tilt,
+        resample=Image.Resampling.BICUBIC,
+        expand=False
+    )
+
+    return sprite, int(sway), bob
+
+
+# ---------------- DIALOGUE ----------------
 
 def wrap_text(text, font, max_width):
     words = str(text).split()
@@ -218,7 +302,9 @@ def wrap_text(text, font, max_width):
     for word in words:
         test = word if not current else current + " " + word
 
-        if draw.textbbox((0, 0), test, font=font)[2] <= max_width:
+        box = draw.textbbox((0, 0), test, font=font)
+
+        if box[2] - box[0] <= max_width:
             current = test
         else:
             if current:
@@ -231,16 +317,24 @@ def wrap_text(text, font, max_width):
     return lines[:3]
 
 
-def draw_dialogue(img, speaker, dialogue):
+def draw_dialogue(img, speaker, dialogue, frame):
     draw = ImageDraw.Draw(img)
 
-    panel = (55, 1610, 1025, 1885)
+    # Slightly animated dialogue panel
+    pulse = int((math.sin(frame * 0.15) + 1) * 3)
+
+    panel = (
+        55,
+        1610 - pulse,
+        1025,
+        1885
+    )
 
     rounded_rectangle(
         draw,
         panel,
         35,
-        (25, 25, 35, 235),
+        (25, 25, 35, 245),
         (255, 210, 90, 255),
         7
     )
@@ -248,15 +342,17 @@ def draw_dialogue(img, speaker, dialogue):
     if speaker == "mummy":
         label = "MUMMY"
         label_color = (255, 155, 190)
+
     elif speaker == "beta":
         label = "BETA"
         label_color = (110, 205, 255)
+
     else:
         label = "MUMMY & BETA"
         label_color = (255, 220, 100)
 
     draw.text(
-        (95, 1645),
+        (95, 1645 - pulse),
         label,
         font=FONT_TITLE,
         fill=label_color,
@@ -266,7 +362,7 @@ def draw_dialogue(img, speaker, dialogue):
 
     lines = wrap_text(dialogue, FONT_DIALOGUE, 850)
 
-    y = 1730
+    y = 1730 - pulse
 
     for line in lines:
         draw.text(
@@ -280,6 +376,8 @@ def draw_dialogue(img, speaker, dialogue):
 
         y += 58
 
+
+# ---------------- SCENE RENDERING ----------------
 
 def render_scene(scene, scene_index, start_frame):
     dialogue = str(scene.get("dialogue", ""))
@@ -299,7 +397,7 @@ def render_scene(scene, scene_index, start_frame):
     if expression not in ["neutral", "happy", "sad", "angry"]:
         expression = "neutral"
 
-    duration = float(scene.get("duration", 4))
+    duration = max(1, float(scene.get("duration", 4)))
     frame_count = max(12, int(duration * FPS))
 
     background = make_background(
@@ -307,32 +405,14 @@ def render_scene(scene, scene_index, start_frame):
         background_name
     )
 
-    mummy_normal = get_character(
-        "mummy",
-        expression,
-        False
-    )
-
-    beta_normal = get_character(
-        "beta",
-        expression,
-        False
-    )
-
-    mummy_talk = get_character(
-        "mummy",
-        expression,
-        True
-    )
-
-    beta_talk = get_character(
-        "beta",
-        expression,
-        True
-    )
-
     character_width = 420
     character_height = 630
+
+    mummy_normal = get_character("mummy", expression, False)
+    beta_normal = get_character("beta", expression, False)
+
+    mummy_talk = get_character("mummy", expression, True)
+    beta_talk = get_character("beta", expression, True)
 
     mummy_normal = mummy_normal.resize(
         (character_width, character_height),
@@ -357,41 +437,54 @@ def render_scene(scene, scene_index, start_frame):
     for frame in range(frame_count):
         img = background.copy()
 
-        # Small character body movement
-        bob = int(math.sin(frame * 0.35) * 9)
-
-        # Mouth animation
+        # Alternating mouth animation
         mouth_open = (frame // 2) % 2 == 0
 
         if speaker == "mummy" and mouth_open:
-            mummy = mummy_talk
+            mummy_base = mummy_talk
         else:
-            mummy = mummy_normal
+            mummy_base = mummy_normal
 
         if speaker == "beta" and mouth_open:
-            beta = beta_talk
+            beta_base = beta_talk
         else:
-            beta = beta_normal
+            beta_base = beta_normal
 
-        # Characters move slightly
-        mummy_x = 65 + int(math.sin(frame * 0.08) * 8)
-        beta_x = 590 + int(math.sin(frame * 0.08 + 1) * 8)
+        mummy, mummy_sway, mummy_bob = animate_character(
+            mummy_base,
+            frame,
+            "mummy",
+            speaker == "mummy"
+        )
+
+        beta, beta_sway, beta_bob = animate_character(
+            beta_base,
+            frame + 18,
+            "beta",
+            speaker == "beta"
+        )
+
+        mummy_x = 65 + mummy_sway
+        beta_x = 590 + beta_sway
+
+        mummy_y = 990 + mummy_bob
+        beta_y = 990 + beta_bob
 
         img.alpha_composite(
             mummy,
-            (mummy_x, 990 + bob)
+            (mummy_x, mummy_y)
         )
 
         img.alpha_composite(
             beta,
-            (beta_x, 990 - bob)
+            (beta_x, beta_y)
         )
 
-        # Dialogue panel
         draw_dialogue(
             img,
             speaker,
-            dialogue
+            dialogue,
+            frame
         )
 
         frame_path = os.path.join(
@@ -408,11 +501,13 @@ def render_scene(scene, scene_index, start_frame):
     return start_frame + frame_count
 
 
+# ---------------- MAIN ----------------
+
 def main():
     if not os.path.exists(INPUT_FILE):
         raise FileNotFoundError(
             "Missing cartoon_scenes.json. "
-            "The task.js integration will create this file."
+            "The task.js integration must create this file."
         )
 
     if not os.path.isdir(CHAR_DIR):
@@ -426,9 +521,10 @@ def main():
     scenes = data.get("scenes", [])
 
     if not scenes:
-        raise ValueError("No scenes found in cartoon_scenes.json")
+        raise ValueError(
+            "No scenes found in cartoon_scenes.json"
+        )
 
-    # Remove old frames
     if os.path.exists(WORK_DIR):
         shutil.rmtree(WORK_DIR)
 
@@ -437,6 +533,9 @@ def main():
     frame_number = 0
 
     print("CARTOON ANIMATION STARTED")
+    print("Hindi font:", HINDI_FONT)
+    print("Resolution: 1080x1920")
+    print("Frame rate: 30 FPS output")
 
     for index, scene in enumerate(scenes):
         print("Rendering scene:", index + 1)
@@ -454,9 +553,10 @@ def main():
         "-i", os.path.join(WORK_DIR, "frame_%06d.png"),
         "-c:v", "libx264",
         "-preset", "ultrafast",
-        "-crf", "24",
+        "-crf", "20",
         "-pix_fmt", "yuv420p",
         "-r", "30",
+        "-movflags", "+faststart",
         OUTPUT_FILE
     ]
 
