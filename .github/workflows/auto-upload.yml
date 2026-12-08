@@ -40,9 +40,12 @@ jobs:
           echo "Hindi font found: $FONT_PATH"
           test -f "$FONT_PATH"
           sudo mkdir -p /usr/share/fonts/truetype/noto
-          sudo ln -sf "$FONT_PATH" /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+          if [ "$FONT_PATH" != "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf" ]; then
+            sudo ln -sf "$FONT_PATH" /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+          fi
           fc-cache -f
-          ls -l /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+          test -f /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+          echo "Hindi font verified successfully"
 
       - name: Verify Required Software
         run: |
