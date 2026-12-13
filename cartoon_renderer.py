@@ -81,85 +81,633 @@ def rounded_rectangle(draw, box, radius, fill, outline=None, width=1):
     )
 
 
+# ---------------- PROFESSIONAL BACKGROUNDS ----------------
+
 def make_background(background_name):
-    img = Image.new("RGB", (WIDTH, HEIGHT))
+
+    img = Image.new("RGB", (WIDTH, HEIGHT), (245, 225, 205))
     draw = ImageDraw.Draw(img)
 
-    backgrounds = {
-        "home": ((255, 220, 175), (255, 245, 220)),
-        "kitchen": ((255, 205, 150), (255, 240, 195)),
-        "street": ((150, 205, 245), (225, 240, 255)),
-        "bedroom": ((155, 155, 220), (235, 220, 255)),
-        "garden": ((130, 210, 145), (220, 250, 190))
-    }
+    def gradient(top, bottom):
+        for y in range(HEIGHT):
+            ratio = y / HEIGHT
+            color = tuple(
+                int(top[i] * (1 - ratio) + bottom[i] * ratio)
+                for i in range(3)
+            )
+            draw.line((0, y, WIDTH, y), fill=color)
 
-    top, bottom = backgrounds.get(
-        background_name, backgrounds["home"]
-    )
-
-    for y in range(HEIGHT):
-        ratio = y / HEIGHT
-        color = tuple(
-            int(top[i] * (1 - ratio) + bottom[i] * ratio)
-            for i in range(3)
-        )
-        draw.line((0, y, WIDTH, y), fill=color)
-
-    draw.rectangle((0, 0, WIDTH, 1450), fill=(255, 255, 255))
-
-    rounded_rectangle(
-        draw, (65, 170, 390, 580), 25,
-        (170, 220, 255), (255, 255, 255), 12
-    )
-
-    draw.line((225, 170, 225, 580), fill="white", width=12)
-    draw.line((65, 375, 390, 375), fill="white", width=12)
-
-    rounded_rectangle(
-        draw, (690, 190, 1000, 440), 25,
-        (255, 255, 255), (190, 130, 80), 12
-    )
-
-    draw.rectangle((0, 1450, WIDTH, HEIGHT), fill=(190, 135, 95))
-
-    for x in range(0, WIDTH, 180):
-        draw.line(
-            (x, 1450, x - 80, HEIGHT),
-            fill=(155, 105, 75), width=5
-        )
-
-    if background_name == "kitchen":
+    def window(x, y, w, h):
         rounded_rectangle(
-            draw, (650, 1000, 1030, 1370), 30,
-            (235, 235, 240), (90, 90, 100), 10
+            draw, (x, y, x+w, y+h), 20,
+            (115, 75, 50), (75, 45, 30), 8
         )
-        draw.rectangle((690, 1050, 990, 1110), fill=(80, 150, 210))
-        draw.ellipse((720, 880, 900, 1040), fill=(220, 70, 60))
 
-    elif background_name == "street":
-        draw.rectangle((0, 1320, WIDTH, 1450), fill=(110, 110, 115))
-        for x in range(50, WIDTH, 250):
-            draw.rectangle(
-                (x, 760, x + 100, 1320),
-                fill=(210, 180, 140)
+        rounded_rectangle(
+            draw, (x+14, y+14, x+w-14, y+h-14), 10,
+            (145, 205, 245)
+        )
+
+        draw.ellipse(
+            (x+w-105, y+35, x+w-45, y+95),
+            fill=(255, 225, 105)
+        )
+
+        draw.line(
+            (x+w//2, y+15, x+w//2, y+h-15),
+            fill=(245, 235, 215), width=12
+        )
+
+        draw.line(
+            (x+15, y+h//2, x+w-15, y+h//2),
+            fill=(245, 235, 215), width=12
+        )
+
+    def plant(x, y, scale=1):
+        draw.rectangle(
+            (
+                int(x-10*scale), int(y),
+                int(x+10*scale), int(y+125*scale)
+            ),
+            fill=(110, 75, 45)
+        )
+
+        leaves = [
+            (-35, -15, 65),
+            (35, -45, 75),
+            (0, -90, 70),
+            (-55, -80, 48),
+            (55, -100, 48)
+        ]
+
+        for dx, dy, radius in leaves:
+            draw.ellipse(
+                (
+                    int(x+(dx-radius)*scale),
+                    int(y+(dy-radius)*scale),
+                    int(x+(dx+radius)*scale),
+                    int(y+(dy+radius)*scale)
+                ),
+                fill=(55, 145, 65),
+                outline=(35, 105, 45),
+                width=4
             )
 
-    elif background_name == "garden":
-        for x in [60, 850, 970]:
-            draw.rectangle(
-                (x, 1100, x + 35, 1450),
-                fill=(110, 75, 40)
+        rounded_rectangle(
+            draw,
+            (
+                int(x-48*scale), int(y+95*scale),
+                int(x+48*scale), int(y+145*scale)
+            ),
+            12, (185, 100, 60), (105, 55, 35), 5
+        )
+
+    def indoor_base(wall, floor, trim):
+        draw.rectangle((0, 0, WIDTH, 1450), fill=wall)
+        draw.rectangle((0, 1400, WIDTH, HEIGHT), fill=floor)
+
+        draw.rectangle(
+            (0, 1390, WIDTH, 1440),
+            fill=trim
+        )
+
+        for x in range(-100, WIDTH+200, 220):
+            draw.line(
+                (x, 1440, x-100, HEIGHT),
+                fill=(150, 105, 75), width=4
+            )
+
+    def wall_picture(x, y, color):
+        rounded_rectangle(
+            draw, (x, y, x+190, y+230), 12,
+            (110, 70, 45), (75, 45, 30), 7
+        )
+
+        rounded_rectangle(
+            draw, (x+15, y+15, x+175, y+215), 5,
+            color
+        )
+
+        draw.ellipse(
+            (x+55, y+55, x+135, y+135),
+            fill=(255, 220, 125)
+        )
+
+        draw.rectangle(
+            (x+85, y+130, x+105, y+190),
+            fill=(70, 135, 75)
+        )
+
+    name = background_name.lower().strip()
+
+    # ---------------- KITCHEN ----------------
+
+    if name == "kitchen":
+
+        indoor_base(
+            (255, 225, 185),
+            (205, 165, 120),
+            (120, 80, 55)
+        )
+
+        # Wall tiles
+        for y in range(650, 1050, 100):
+            for x in range(0, WIDTH, 120):
+                rounded_rectangle(
+                    draw, (x, y, x+112, y+90), 7,
+                    (250, 240, 220),
+                    (220, 195, 165), 3
+                )
+
+        window(65, 160, 340, 370)
+
+        # Curtains
+        draw.polygon(
+            [(45, 130), (110, 130), (145, 590), (60, 610)],
+            fill=(190, 75, 100)
+        )
+
+        draw.polygon(
+            [(360, 130), (425, 130), (405, 610), (345, 590)],
+            fill=(190, 75, 100)
+        )
+
+        # Upper cabinets
+        for x in (40, 360, 680):
+            rounded_rectangle(
+                draw, (x, 680, x+280, 940), 18,
+                (170, 100, 60),
+                (95, 55, 35), 8
+            )
+
+            draw.line(
+                (x+140, 700, x+140, 920),
+                fill=(105, 65, 40), width=6
+            )
+
+            draw.ellipse(
+                (x+118, 800, x+132, 814),
+                fill=(245, 210, 125)
+            )
+
+            draw.ellipse(
+                (x+148, 800, x+162, 814),
+                fill=(245, 210, 125)
+            )
+
+        # Refrigerator
+        rounded_rectangle(
+            draw, (805, 210, 1035, 850), 25,
+            (225, 235, 240),
+            (105, 120, 130), 9
+        )
+
+        draw.line(
+            (805, 540, 1035, 540),
+            fill=(130, 145, 155), width=7
+        )
+
+        draw.line(
+            (1000, 340, 1000, 470),
+            fill=(90, 100, 110), width=10
+        )
+
+        # Kitchen counter
+        rounded_rectangle(
+            draw, (0, 1070, 1080, 1270), 12,
+            (125, 75, 45),
+            (75, 45, 30), 7
+        )
+
+        draw.rectangle(
+            (0, 1050, 1080, 1100),
+            fill=(240, 235, 220)
+        )
+
+        # Stove
+        rounded_rectangle(
+            draw, (555, 960, 980, 1080), 18,
+            (65, 70, 78), (35, 35, 40), 7
+        )
+
+        for x in (625, 820):
+            draw.ellipse(
+                (x, 980, x+110, 1035),
+                fill=(30, 30, 35),
+                outline=(180, 180, 185),
+                width=5
+            )
+
+        # Cooking pot
+        rounded_rectangle(
+            draw, (170, 850, 350, 1060), 22,
+            (205, 65, 50), (100, 40, 30), 7
+        )
+
+        draw.ellipse(
+            (195, 825, 325, 875),
+            fill=(190, 190, 195),
+            outline=(80, 80, 85),
+            width=5
+        )
+
+        draw.arc(
+            (140, 880, 190, 1010),
+            270, 90, fill=(80, 50, 35), width=10
+        )
+
+        draw.arc(
+            (330, 880, 380, 1010),
+            90, 270, fill=(80, 50, 35), width=10
+        )
+
+        # Hanging utensils
+        for x in (470, 530):
+            draw.line(
+                (x, 650, x, 760),
+                fill=(80, 80, 85), width=8
             )
             draw.ellipse(
-                (x - 100, 930, x + 135, 1200),
-                fill=(50, 150, 65)
+                (x-15, 740, x+15, 775),
+                fill=(170, 175, 180)
             )
 
-    elif background_name == "bedroom":
-        rounded_rectangle(
-            draw, (650, 1050, 1040, 1440), 35,
-            (120, 110, 190), (70, 55, 120), 10
+    # ---------------- BEDROOM ----------------
+
+    elif name == "bedroom":
+
+        indoor_base(
+            (195, 185, 235),
+            (155, 125, 110),
+            (105, 75, 65)
         )
+
+        rounded_rectangle(
+            draw, (35, 130, 1045, 750), 35,
+            (225, 215, 245),
+            (155, 140, 190), 8
+        )
+
+        window(80, 210, 310, 350)
+
+        wall_picture(535, 205, (255, 195, 135))
+        wall_picture(790, 205, (155, 205, 240))
+
+        # Bed
+        rounded_rectangle(
+            draw, (310, 1030, 1050, 1435), 45,
+            (105, 75, 145),
+            (65, 45, 95), 10
+        )
+
+        rounded_rectangle(
+            draw, (345, 945, 1010, 1210), 35,
+            (245, 225, 240),
+            (180, 150, 190), 8
+        )
+
+        rounded_rectangle(
+            draw, (380, 980, 665, 1130), 25,
+            (255, 245, 225)
+        )
+
+        rounded_rectangle(
+            draw, (690, 980, 960, 1130), 25,
+            (220, 235, 255)
+        )
+
+        # Bedside table
+        rounded_rectangle(
+            draw, (55, 1090, 275, 1410), 18,
+            (135, 85, 55),
+            (80, 45, 30), 7
+        )
+
+        # Lamp
+        draw.polygon(
+            [(95, 1100), (245, 1100), (220, 970), (120, 970)],
+            fill=(255, 215, 120)
+        )
+
+        draw.rectangle(
+            (165, 1090, 180, 1190),
+            fill=(100, 70, 45)
+        )
+
+        draw.ellipse(
+            (140, 1175, 205, 1200),
+            fill=(100, 70, 45)
+        )
+
+        # Rug
+        rounded_rectangle(
+            draw, (250, 1435, 850, 1590), 45,
+            (180, 110, 155)
+        )
+
+    # ---------------- STREET ----------------
+
+    elif name == "street":
+
+        gradient(
+            (100, 190, 250),
+            (225, 240, 255)
+        )
+
+        # Sun
+        draw.ellipse(
+            (790, 120, 980, 310),
+            fill=(255, 220, 100)
+        )
+
+        # Clouds
+        for x, y in [(80, 220), (420, 340), (840, 440)]:
+            for dx, dy, radius in [
+                (0, 20, 55),
+                (55, 0, 65),
+                (110, 25, 55)
+            ]:
+                draw.ellipse(
+                    (
+                        x+dx-radius, y+dy-radius,
+                        x+dx+radius, y+dy+radius
+                    ),
+                    fill=(255, 255, 255)
+                )
+
+        # Houses
+        houses = [
+            (0, (245, 175, 125), (155, 75, 65)),
+            (360, (245, 215, 145), (165, 90, 65)),
+            (720, (190, 220, 170), (95, 115, 75))
+        ]
+
+        for x, wall_color, roof_color in houses:
+
+            rounded_rectangle(
+                draw, (x, 700, x+340, 1330), 10,
+                wall_color,
+                (130, 90, 65), 7
+            )
+
+            draw.polygon(
+                [
+                    (x-35, 720),
+                    (x+170, 510),
+                    (x+375, 720)
+                ],
+                fill=roof_color
+            )
+
+            for wx in (x+45, x+210):
+                window(wx, 800, 95, 130)
+
+            rounded_rectangle(
+                draw, (x+125, 1050, x+230, 1330), 12,
+                (115, 75, 55),
+                (65, 45, 35), 6
+            )
+
+        # Road
+        draw.rectangle(
+            (0, 1330, WIDTH, 1600),
+            fill=(95, 100, 110)
+        )
+
+        draw.rectangle(
+            (0, 1300, WIDTH, 1350),
+            fill=(190, 190, 180)
+        )
+
+        for x in range(30, WIDTH, 260):
+            draw.rectangle(
+                (x, 1450, x+130, 1470),
+                fill=(255, 235, 175)
+            )
+
+        draw.rectangle(
+            (0, 1600, WIDTH, HEIGHT),
+            fill=(105, 175, 95)
+        )
+
+        # Street lamp
+        draw.rectangle(
+            (60, 650, 80, 1300),
+            fill=(65, 70, 75)
+        )
+
+        draw.line(
+            (70, 660, 180, 660),
+            fill=(65, 70, 75), width=12
+        )
+
+        draw.ellipse(
+            (150, 625, 210, 690),
+            fill=(255, 240, 165)
+        )
+
+    # ---------------- GARDEN ----------------
+
+    elif name == "garden":
+
+        gradient(
+            (115, 205, 250),
+            (215, 240, 255)
+        )
+
+        draw.ellipse(
+            (790, 120, 980, 310),
+            fill=(255, 220, 100)
+        )
+
+        # Clouds
+        for x, y in [(100, 260), (430, 360)]:
+            for dx, dy, radius in [
+                (0, 20, 50),
+                (55, 0, 60),
+                (110, 20, 50)
+            ]:
+                draw.ellipse(
+                    (
+                        x+dx-radius, y+dy-radius,
+                        x+dx+radius, y+dy+radius
+                    ),
+                    fill=(255, 255, 255)
+                )
+
+        # Hills
+        draw.ellipse(
+            (-200, 800, 600, 1500),
+            fill=(135, 195, 115)
+        )
+
+        draw.ellipse(
+            (350, 750, 1250, 1500),
+            fill=(105, 175, 100)
+        )
+
+        draw.rectangle(
+            (0, 1200, WIDTH, HEIGHT),
+            fill=(80, 175, 80)
+        )
+
+        # Trees
+        plant(120, 1100, 1.5)
+        plant(920, 1080, 1.6)
+        plant(540, 1180, 0.8)
+
+        # Flowers
+        for x, y in [
+            (250, 1280),
+            (430, 1360),
+            (700, 1290),
+            (800, 1400)
+        ]:
+            draw.ellipse(
+                (x-18, y-18, x+18, y+18),
+                fill=(255, 210, 80)
+            )
+
+            for dx, dy in [
+                (0, -25), (25, 0), (0, 25), (-25, 0)
+            ]:
+                draw.ellipse(
+                    (
+                        x+dx-15, y+dy-15,
+                        x+dx+15, y+dy+15
+                    ),
+                    fill=(255, 115, 150)
+                )
+
+            draw.line(
+                (x, y+15, x, y+85),
+                fill=(45, 115, 50), width=7
+            )
+
+        # Garden pathway
+        draw.polygon(
+            [(400, 1600), (680, 1600), (900, HEIGHT), (180, HEIGHT)],
+            fill=(205, 175, 130)
+        )
+
+    # ---------------- HOME / LIVING ROOM ----------------
+
+    else:
+
+        indoor_base(
+            (250, 220, 185),
+            (190, 145, 105),
+            (115, 75, 50)
+        )
+
+        # Accent wall
+        draw.rectangle(
+            (0, 0, WIDTH, 850),
+            fill=(245, 205, 165)
+        )
+
+        window(80, 180, 330, 370)
+
+        # Curtains
+        draw.polygon(
+            [(55, 145), (125, 145), (145, 590), (65, 610)],
+            fill=(190, 80, 100)
+        )
+
+        draw.polygon(
+            [(365, 145), (435, 145), (410, 610), (350, 590)],
+            fill=(190, 80, 100)
+        )
+
+        # Wall clock
+        draw.ellipse(
+            (770, 170, 950, 350),
+            fill=(250, 245, 225),
+            outline=(100, 65, 45),
+            width=10
+        )
+
+        draw.line(
+            (860, 260, 860, 205),
+            fill=(70, 55, 45), width=8
+        )
+
+        draw.line(
+            (860, 260, 910, 280),
+            fill=(70, 55, 45), width=8
+        )
+
+        # Wall shelf
+        rounded_rectangle(
+            draw, (650, 590, 1010, 650), 12,
+            (115, 70, 45)
+        )
+
+        for x, color in [
+            (690, (190, 70, 65)),
+            (745, (70, 130, 180)),
+            (800, (225, 175, 65)),
+            (855, (100, 155, 95))
+        ]:
+            rounded_rectangle(
+                draw, (x, 480, x+45, 590), 5, color
+            )
+
+        # Sofa
+        rounded_rectangle(
+            draw, (90, 1020, 600, 1390), 45,
+            (65, 135, 175),
+            (35, 75, 105), 10
+        )
+
+        rounded_rectangle(
+            draw, (120, 960, 570, 1190), 35,
+            (85, 165, 205),
+            (35, 85, 120), 8
+        )
+
+        draw.line(
+            (345, 1020, 345, 1370),
+            fill=(45, 105, 145), width=8
+        )
+
+        # Cushions
+        rounded_rectangle(
+            draw, (155, 1000, 315, 1150), 25,
+            (255, 190, 100)
+        )
+
+        rounded_rectangle(
+            draw, (375, 1000, 535, 1150), 25,
+            (230, 120, 145)
+        )
+
+        # Side table
+        rounded_rectangle(
+            draw, (760, 1120, 1010, 1400), 18,
+            (135, 85, 50),
+            (80, 45, 25), 7
+        )
+
+        # Lamp
+        draw.polygon(
+            [(790, 1120), (980, 1120),
+             (940, 950), (830, 950)],
+            fill=(255, 215, 120)
+        )
+
+        draw.rectangle(
+            (875, 1110, 895, 1200),
+            fill=(100, 70, 45)
+        )
+
+        draw.ellipse(
+            (845, 1185, 925, 1210),
+            fill=(100, 70, 45)
+        )
+
+        # Plant
+        plant(950, 980, 0.65)
 
     return img.convert("RGBA")
 
@@ -209,7 +757,6 @@ def draw_hand(draw, x, y, color, pointing=False, raised=False):
     x = int(x)
     y = int(y)
 
-    # Palm
     draw.ellipse(
         (x - 20, y - 20, x + 20, y + 20),
         fill=color,
@@ -217,7 +764,6 @@ def draw_hand(draw, x, y, color, pointing=False, raised=False):
         width=3
     )
 
-    # Fingers
     if pointing:
         draw.line(
             (x + 7, y - 7, x + 28, y - 37),
@@ -227,6 +773,7 @@ def draw_hand(draw, x, y, color, pointing=False, raised=False):
             (x + 7, y - 7, x + 28, y - 37),
             fill=(48, 31, 29, 255), width=3
         )
+
     elif raised:
         for offset in [-13, 0, 13]:
             draw.line(
@@ -244,32 +791,28 @@ def draw_arm(draw, shoulder, elbow, wrist, color,
 
     outline = (48, 31, 29, 255)
 
-    # Upper arm outline
     draw.line(
         [shoulder, elbow],
         fill=outline, width=35
     )
 
-    # Upper arm skin
     draw.line(
         [shoulder, elbow],
         fill=color, width=27
     )
 
-    # Forearm outline
     draw.line(
         [elbow, wrist],
         fill=outline, width=32
     )
 
-    # Forearm skin
     draw.line(
         [elbow, wrist],
         fill=color, width=24
     )
 
-    # Elbow joint
     ex, ey = elbow
+
     draw.ellipse(
         (ex - 15, ey - 15, ex + 15, ey + 15),
         fill=color, outline=outline, width=3
@@ -282,7 +825,10 @@ def draw_arm(draw, shoulder, elbow, wrist, color,
 
 
 def draw_animated_arms(image, name, pose, frame, speaking):
-    overlay = Image.new("RGBA", (SOURCE_W, SOURCE_H), (0, 0, 0, 0))
+    overlay = Image.new(
+        "RGBA", (SOURCE_W, SOURCE_H), (0, 0, 0, 0)
+    )
+
     draw = ImageDraw.Draw(overlay)
 
     color = skin_color(name)
@@ -352,8 +898,7 @@ def draw_animated_arms(image, name, pose, frame, speaking):
         color, right_point, right_raised
     )
 
-    result = Image.alpha_composite(image, overlay)
-    return result
+    return Image.alpha_composite(image, overlay)
 
 
 # ---------------- HEAD AND BODY MOVEMENT ----------------
@@ -406,7 +951,6 @@ def choose_pose(scene, frame, character):
     if speaker == "none":
         return "normal"
 
-    # Listener uses relaxed pose.
     if speaker in ["mummy", "beta"] and speaker != character:
         return "normal"
 
@@ -443,6 +987,7 @@ def blink_character(image, name):
         (150, 165, 195, 190),
         0, 180, fill=(70, 40, 35, 255), width=4
     )
+
     draw.arc(
         (241, 165, 286, 190),
         0, 180, fill=(70, 40, 35, 255), width=4
@@ -463,6 +1008,7 @@ def text_width(draw, text, font):
         (0, 0), text, font=font,
         direction="ltr", language="hi"
     )
+
     return box[2] - box[0]
 
 
@@ -536,6 +1082,7 @@ def draw_dialogue(img, speaker, dialogue, frame):
             direction="ltr",
             language="hi"
         )
+
         y += 58
 
 
@@ -582,6 +1129,7 @@ def render_scene(scene, scene_index, start_frame):
         mummy_base = get_character(
             "mummy", expression, mummy_talking
         )
+
         beta_base = get_character(
             "beta", expression, beta_talking
         )
@@ -650,6 +1198,9 @@ def main():
     print("Resolution: 1080x1920")
     print("Render FPS:", FPS)
     print("Final FPS: 30")
+    print("Professional backgrounds: ENABLED")
+    print("Kitchen / Bedroom / Home: ENABLED")
+    print("Street / Garden: ENABLED")
     print("Dynamic arms: ENABLED")
     print("Elbow and wrist animation: ENABLED")
     print("Hindi RAQM: ENABLED")
