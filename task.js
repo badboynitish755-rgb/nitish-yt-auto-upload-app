@@ -14,125 +14,89 @@ const SCENES_FILE = path.join(ROOT, "cartoon_scenes.json");
 const SILENT_VIDEO = path.join(WORK_DIR, "cartoon_silent.mp4");
 const FINAL_VIDEO = path.join(VIDEO_DIR, "comedy_short.mp4");
 
+// Permanent characters: Chiku and Pihu
+// Chiku = Male voice
+// Pihu = Female voice
+
 const STORIES = [
   {
-    title: "Mummy Ka WiFi Password",
+    title: "Chiku Ka WiFi Password",
     scenes: [
-      ["mummy", "Beta, WiFi ka password kya hai?", "home", "neutral"],
-      ["beta", "Mummy, pehle homework complete karo!", "home", "happy"],
-      ["mummy", "WiFi chalane ke liye homework zaroori hai?", "home", "angry"],
-      ["beta", "Haan mummy, password hai PadhaiKaro123!", "home", "happy"],
-      ["mummy", "Achha! Toh tumhara mobile aaj se band!", "home", "angry"]
+      ["chiku", "Pihu, WiFi ka password kya hai?", "home", "happy"],
+      ["pihu", "Pehle apna homework complete karo!", "home", "angry"],
+      ["chiku", "WiFi ke liye homework bhi zaroori hai?", "home", "neutral"],
+      ["pihu", "Haan, password hai PadhaiKaro123!", "home", "happy"],
+      ["chiku", "Toh main mobile data chala leta hoon!", "home", "happy"]
     ]
   },
   {
-    title: "Beta Ki Diet",
+    title: "Chiku Ki Diet",
     scenes: [
-      ["mummy", "Beta, aaj se tum diet karoge!", "kitchen", "neutral"],
-      ["beta", "Theek hai mummy, main sirf salad khaunga!", "kitchen", "happy"],
-      ["mummy", "Bahut achhe! Salad table par rakha hai.", "kitchen", "happy"],
-      ["beta", "Mummy, salad ke saath pizza bhi chalega?", "kitchen", "neutral"],
-      ["mummy", "Tumhari diet kal se shuru hogi!", "kitchen", "angry"]
+      ["pihu", "Chiku, aaj se tum diet karoge!", "kitchen", "neutral"],
+      ["chiku", "Theek hai, main sirf salad khaunga!", "kitchen", "happy"],
+      ["pihu", "Bahut achhe, salad table par rakha hai!", "kitchen", "happy"],
+      ["chiku", "Salad ke saath pizza bhi chalega?", "kitchen", "happy"],
+      ["pihu", "Tumhari diet kal se shuru hogi!", "kitchen", "angry"]
     ]
   },
   {
-    title: "Online Shopping",
+    title: "Online Shopping Ka Chakkar",
     scenes: [
-      ["mummy", "Beta, ghar mein itne parcel kyun aaye?", "home", "angry"],
-      ["beta", "Mummy, sab discount mein mile hain!", "home", "happy"],
-      ["mummy", "Kitne rupaye kharch kiye?", "home", "neutral"],
-      ["beta", "Bas mummy, thode se paise!", "home", "happy"],
-      ["mummy", "Achha, ab tumhare pocket money par discount!", "home", "angry"]
+      ["pihu", "Chiku, itne saare parcel kyun aaye hain?", "home", "angry"],
+      ["chiku", "Sab discount mein mile hain!", "home", "happy"],
+      ["pihu", "Kitne paise kharch kiye?", "home", "neutral"],
+      ["chiku", "Bas thode se... wallet se pooch lo!", "home", "happy"],
+      ["pihu", "Ab tumhara pocket money bhi band!", "home", "angry"]
     ]
   },
   {
     title: "Exam Ka Result",
     scenes: [
-      ["mummy", "Beta, exam ka result aa gaya?", "home", "neutral"],
-      ["beta", "Haan mummy, result bahut zabardast hai!", "home", "happy"],
-      ["mummy", "Kitne number aaye?", "home", "neutral"],
-      ["beta", "Mummy, number toh kam hain, lekin confidence full hai!", "home", "happy"],
-      ["mummy", "Confidence se ghar ka bill nahi bharega!", "home", "angry"]
+      ["pihu", "Chiku, exam ka result aa gaya?", "home", "neutral"],
+      ["chiku", "Haan, result bahut zabardast hai!", "home", "happy"],
+      ["pihu", "Kitne number aaye?", "home", "neutral"],
+      ["chiku", "Number kam hain, confidence full hai!", "home", "happy"],
+      ["pihu", "Confidence se report card nahi badlega!", "home", "angry"]
     ]
   },
   {
     title: "Mobile Ka Jadoo",
     scenes: [
-      ["mummy", "Beta, mobile chhodo aur bahar khelo!", "garden", "angry"],
-      ["beta", "Mummy, main mobile par hi cricket khel raha hoon!", "garden", "happy"],
-      ["mummy", "Asli cricket mein bhi batting kar lo!", "garden", "neutral"],
-      ["beta", "Mummy, asli cricket mein phone toot sakta hai!", "garden", "sad"],
-      ["mummy", "Aur tumhara dimaag bhi phone ke saath hi hai!", "garden", "angry"]
+      ["pihu", "Chiku, mobile chhodo aur bahar khelo!", "garden", "angry"],
+      ["chiku", "Main mobile par cricket khel raha hoon!", "garden", "happy"],
+      ["pihu", "Asli cricket mein bhi batting kar lo!", "garden", "neutral"],
+      ["chiku", "Asli cricket mein phone toot sakta hai!", "garden", "sad"],
+      ["pihu", "Phone bachate-bachate dimaag mat bhool jaana!", "garden", "angry"]
     ]
   },
   {
-    title: "Mummy Ka Birthday",
+    title: "Chocolate Ka Secret",
     scenes: [
-      ["mummy", "Beta, aaj mera birthday hai!", "home", "happy"],
-      ["beta", "Happy birthday mummy! Gift kya chahiye?", "home", "happy"],
-      ["mummy", "Bas tum roz padhai kar liya karo!", "home", "happy"],
-      ["beta", "Mummy, kuch aur maang lo!", "home", "sad"],
-      ["mummy", "Nahi, mujhe sabse mehenga gift wahi chahiye!", "home", "happy"]
-    ]
-  },
-  {
-    title: "Subah Ki Neend",
-    scenes: [
-      ["mummy", "Beta, subah ho gayi! Uth jao!", "bedroom", "angry"],
-      ["beta", "Mummy, bas paanch minute aur!", "bedroom", "sad"],
-      ["mummy", "Kal bhi paanch minute bole the!", "bedroom", "angry"],
-      ["beta", "Mummy, kal ke paanch minute abhi poore nahi hue!", "bedroom", "happy"],
-      ["mummy", "Utho warna alarm tumhare kaan ke paas bajaungi!", "bedroom", "angry"]
-    ]
-  },
-  {
-    title: "Mummy Ka Secret",
-    scenes: [
-      ["beta", "Mummy, aap chocolate kahan chhupati ho?", "kitchen", "happy"],
-      ["mummy", "Mujhe chocolate bilkul pasand nahi!", "kitchen", "neutral"],
-      ["beta", "Toh fridge mein chocolate kiski hai?", "kitchen", "happy"],
-      ["mummy", "Woh mehmaan ke liye hai!", "kitchen", "angry"],
-      ["beta", "Mummy, wrapper par aapka naam likha hai!", "kitchen", "happy"]
+      ["chiku", "Pihu, chocolate kahan chhupati ho?", "kitchen", "happy"],
+      ["pihu", "Mujhe chocolate bilkul pasand nahi!", "kitchen", "neutral"],
+      ["chiku", "Toh fridge mein chocolate kiski hai?", "kitchen", "happy"],
+      ["pihu", "Woh mehmaan ke liye hai!", "kitchen", "angry"],
+      ["chiku", "Wrapper par toh tumhara naam likha hai!", "kitchen", "happy"]
     ]
   },
   {
     title: "School Ki Chhutti",
     scenes: [
-      ["beta", "Mummy, aaj school ki chhutti hai!", "home", "happy"],
-      ["mummy", "Achha, kisne bataya?", "home", "neutral"],
-      ["beta", "Maine khud decide kiya hai!", "home", "happy"],
-      ["mummy", "School ko bhi bata diya?", "home", "angry"],
-      ["beta", "Nahi mummy, woh surprise hoga!", "home", "happy"]
-    ]
-  },
-  {
-    title: "Sabzi Ka Bahana",
-    scenes: [
-      ["mummy", "Beta, bazaar se sabzi le aao!", "street", "neutral"],
-      ["beta", "Mummy, main online order kar deta hoon!", "street", "happy"],
-      ["mummy", "Paise bachane hain, online nahi mangwana!", "street", "angry"],
-      ["beta", "Toh mummy, main sabzi ki photo le aata hoon!", "street", "happy"],
-      ["mummy", "Photo se sabzi nahi banegi!", "street", "angry"]
-    ]
-  },
-  {
-    title: "Papa Ka Phone",
-    scenes: [
-      ["mummy", "Beta, Papa ka phone kyun chala rahe ho?", "home", "neutral"],
-      ["beta", "Mummy, Papa ne hi diya hai!", "home", "happy"],
-      ["mummy", "Kisliye diya hai?", "home", "angry"],
-      ["beta", "Unhone kaha tha mummy ko phone mat dena!", "home", "happy"],
-      ["mummy", "Achha! Aaj Papa se hi baat karti hoon!", "home", "angry"]
+      ["chiku", "Pihu, aaj school ki chhutti hai!", "home", "happy"],
+      ["pihu", "Achha, kisne bataya?", "home", "neutral"],
+      ["chiku", "Maine khud decide kiya hai!", "home", "happy"],
+      ["pihu", "School ko bhi bata diya?", "home", "angry"],
+      ["chiku", "Nahi, woh surprise hoga!", "home", "happy"]
     ]
   },
   {
     title: "Padhai Ka Bahana",
     scenes: [
-      ["mummy", "Beta, kitab khol kar baithe ho ya padh bhi rahe ho?", "bedroom", "neutral"],
-      ["beta", "Mummy, main dimaag mein padh raha hoon!", "bedroom", "happy"],
-      ["mummy", "Kitab mein kya likha hai?", "bedroom", "angry"],
-      ["beta", "Mummy, dimaag mein abhi loading chal rahi hai!", "bedroom", "happy"],
-      ["mummy", "Ab tumhari loading main band karti hoon!", "bedroom", "angry"]
+      ["pihu", "Chiku, kitab khol kar baithe ho ya padh bhi rahe ho?", "bedroom", "neutral"],
+      ["chiku", "Main dimaag mein padh raha hoon!", "bedroom", "happy"],
+      ["pihu", "Kitab mein kya likha hai?", "bedroom", "angry"],
+      ["chiku", "Dimaag mein abhi loading chal rahi hai!", "bedroom", "happy"],
+      ["pihu", "Ab tumhari loading main band karti hoon!", "bedroom", "angry"]
     ]
   }
 ];
@@ -190,9 +154,7 @@ function getStory() {
   );
 
   const offset = slot === "EVENING" ? 1 : 0;
-
-  const index =
-    (dayNumber * 2 + offset) % STORIES.length;
+  const index = (dayNumber * 2 + offset) % STORIES.length;
 
   return {
     story: STORIES[index],
@@ -232,10 +194,12 @@ async function generateAudio(scenes) {
   for (let i = 0; i < scenes.length; i++) {
     const scene = scenes[i];
 
+    // Chiku = Male Hindi voice
+    // Pihu = Female Hindi voice
     const voice =
-      scene.speaker === "mummy"
-        ? "hi-IN-SwaraNeural"
-        : "hi-IN-MadhurNeural";
+      scene.speaker === "chiku"
+        ? "hi-IN-MadhurNeural"
+        : "hi-IN-SwaraNeural";
 
     const rawAudio = path.join(
       AUDIO_DIR,
@@ -301,7 +265,7 @@ function combineAudio(audioSegments) {
 
 async function main() {
   console.log("====================================");
-  console.log("NITISH CARTOON SHORT AUTOMATION");
+  console.log("NITISH CHIKU PIHU CARTOON AUTOMATION");
   console.log("====================================");
 
   for (const dir of [AUDIO_DIR, WORK_DIR, VIDEO_DIR]) {
@@ -327,22 +291,22 @@ async function main() {
     duration: 5
   }));
 
-  // Generate consistent character PNG images
+  // Prepare Chiku and Pihu reference character assets
   run(PYTHON, [
     path.join(ROOT, "character_generator.py")
   ]);
 
-  // Generate Hindi voice for every scene
+  // Generate separate Hindi dialogue voices
   const audioSegments = await generateAudio(scenes);
 
-  // Renderer uses scene durations to create matching animation
+  // Save scenes for the renderer
   fs.writeFileSync(
     SCENES_FILE,
     JSON.stringify({ scenes }, null, 2),
     "utf8"
   );
 
-  // Create silent cartoon animation
+  // Render cartoon video
   run(PYTHON, [
     path.join(ROOT, "cartoon_renderer.py")
   ]);
@@ -351,10 +315,10 @@ async function main() {
     throw new Error("Cartoon renderer did not create its video.");
   }
 
-  // Join all Hindi dialogue audio
+  // Combine character dialogue audio
   const combinedAudio = combineAudio(audioSegments);
 
-  // Combine cartoon video and Hindi audio
+  // Combine video and audio
   run("ffmpeg", [
     "-y",
     "-i", SILENT_VIDEO,
@@ -383,28 +347,29 @@ async function main() {
   console.log("File size:", stats.size);
 
   const title =
-    "Mummy Beta Comedy 😂 | " +
+    "Chiku Pihu Comedy 😂 | " +
     story.title +
     " | Hindi Cartoon #Shorts";
 
   const description =
-    "Mummy aur Beta ki mazedaar Hindi cartoon comedy! 😂\n\n" +
+    "Chiku aur Pihu ki mazedaar Hindi cartoon comedy! 😂\n\n" +
     "Aise hi funny cartoon videos ke liye channel subscribe karein.\n\n" +
-    "#Shorts #HindiComedy #MummyBeta #CartoonComedy";
+    "#Shorts #ChikuPihu #HindiComedy #CartoonComedy";
 
   const tags = [
+    "Chiku Pihu",
     "Hindi comedy",
-    "Mummy Beta",
     "cartoon comedy",
     "Hindi cartoon",
     "funny shorts",
     "Indian comedy",
-    "family comedy",
+    "kids comedy",
     "shorts"
   ];
 
   console.log("Uploading to YouTube...");
 
+  // Existing OAuth and upload system remains unchanged
   await uploadVideo(
     FINAL_VIDEO,
     title,
@@ -413,7 +378,7 @@ async function main() {
   );
 
   console.log("====================================");
-  console.log("CARTOON SHORT UPLOAD COMPLETED");
+  console.log("CHIKU PIHU SHORT UPLOAD COMPLETED");
   console.log("====================================");
 }
 
